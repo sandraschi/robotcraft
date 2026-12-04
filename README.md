@@ -23,10 +23,10 @@ Version **0.3.0**. Four crates. The studio does not bind port 14116; that number
 
 | Crate | Role |
 |---|---|
-| `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, VLA on `:11024`, Isaac on `:11049`. Fixture telemetry for robots with no peer. |
-| `robotcraft-core` | `Command::dispatch`. URDF loader (Nori file), planar forward kinematics, reachability sphere. |
+| `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, Loona on `:11069`, VLA on `:11024`, Isaac on `:11049`. Fixture telemetry for robots with no peer. |
+| `robotcraft-core` | `Command::dispatch`. URDF loader (Nori file), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), planar forward kinematics, reachability sphere. |
 | `robotcraft-mcp` | Stdio MCP `2026-07-28` and `robotcraft-cli`. |
-| `robotcraft-app` | egui studio: local 3D viewport, Yahboom deck, VLA studio. |
+| `robotcraft-app` | egui studio: 8-menu craft bar, local 3D viewport, 2D LIDAR Patrol Dojo, Yahboom deck, VLA studio, Help center & AI chat dock. |
 
 `web/three_viewer.html` is a separate browser viewport. It does not call the peers.
 
@@ -63,9 +63,15 @@ teleop --robot yahboom_rover --x 0.2 --confirm
 peers
 yahboom read_all
 yahboom forward --confirm
+loona loona_probe scan_lan
+loona loona_protocol send_binary_frame --host 192.168.1.50 --payload-hex "ff 00 00 00 00 00 00 00 01 7f" --confirm
 vla
 vla-call vla_wall infer_prepare --task-hint "drive to the doorway and stop" --target raspbot
 urdf
+floorplan
+lidar-scan --x 2.5 --y 3.7 --rays 72
+plan-patrol --robot saschibot --start-x 1.5 --start-y 3.7 --goal-x 8.0 --goal-y 3.2
+doorways --robot saschibot
 isaac
 isaac-start --scene lab --confirm
 estop --reason "operator halt"
@@ -74,17 +80,17 @@ estop --reason "operator halt"
 
 ## MCP tools
 
-`robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`.
+`robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
 
 ## Studio
 
-`start.ps1` builds and opens the egui window. Sidebar: **Yahboom deck** (probe, read sensors, motion with the confirm checkbox, stop) and **VLA studio** (snapshot, Wall-OSS / X-VLA health, infer prepare). The 3D view is a local drawing. It is not a live twin.
+`start.ps1` builds and opens the egui window with the 8-menu Craft bar, `Ctrl+Wheel` zoom / `Ctrl+0` reset, Help center (`F1`), and AI chat dock (`Ctrl+J`). Workspaces include the local 3D viewport (Saschibot, Nori A3, Noetix Bumi, KEYi Loona `KY004`, Yahboom), **2D LIDAR Floorplan Patrol Dojo**, **Yahboom deck**, and **VLA studio**. The 3D view is a local drawing, not a live twin.
 
 ## Status
 
-**Does today:** Yahboom, VLA, and Isaac peers, confirm gates, labeled fixtures, Nori URDF posing in the viewport, FK plus reachability tests, `--smoke` on the desktop binary.
+**Does today:** Yahboom, Loona (`KY004`), VLA, and Isaac peers, confirm gates, labeled fixtures, Nori URDF posing in the viewport, 2D Vienna Altbau LIDAR/A* patrol dojo and doorway clearance analyzer, 8-menu craft bar, Help center + 3 bundled skills, `Ctrl+Wheel` zoom, FK + reachability tests, `--smoke` on the desktop binary.
 
-**Still open:** one URDF (Nori). No Gazebo or MuJoCo client. Isaac is a probe and a confirmed job start, not a rendered twin. No Unitree or LimX transport. Menu bar is File / Robots / View / Security / Help, not the 8-menu craft standard. Help is About only. `14116` is not a listening port. `web/three_viewer.html` does not load the URDF.
+**Still open:** one URDF (Nori). No Gazebo or MuJoCo client. Isaac is a probe and a confirmed job start, not a rendered twin. No Unitree or LimX transport. `14116` is not a listening port. `web/three_viewer.html` does not load the URDF.
 
 **Non-goals:** motion without confirm. A fixture must not be reported as live hardware. Voice wake stays on the fleet voice bus, not in this studio.
 

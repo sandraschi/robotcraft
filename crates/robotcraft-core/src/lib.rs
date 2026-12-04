@@ -69,6 +69,15 @@ pub enum Command {
         param1: Option<String>,
         confirm: bool,
     },
+    /// Call a `loona-mcp` (:11069) tool via POST /api/tools/{tool}/call.
+    /// Frame replay / mTLS / shell write ops require `confirm=true`.
+    LoonaCall {
+        tool: String,
+        operation: String,
+        host: Option<String>,
+        payload_hex: Option<String>,
+        confirm: bool,
+    },
     /// Read vla-mcp status, tool list, and fleet bridge. Does not run training.
     VlaSnapshot,
     /// Whitelisted read/prepare calls into POST /api/v1/control/{tool}.
@@ -421,6 +430,19 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
             param1,
             confirm,
         } => dispatch_yahboom_call(&operation, param1.as_deref(), confirm),
+        Command::LoonaCall {
+            tool,
+            operation,
+            host,
+            payload_hex,
+            confirm,
+        } => dispatch_loona_call(
+            &tool,
+            &operation,
+            host.as_deref(),
+            payload_hex.as_deref(),
+            confirm,
+        ),
         Command::VlaSnapshot => vla_snapshot(),
         Command::VlaCall {
             tool,
@@ -928,6 +950,82 @@ fn isaac_start(scene_name: &str, confirm: bool) -> Value {
             "dispatched": false,
             "source": "isaac-mcp",
             "scene_name": scene_name,
+            "error": err
+        }),
+    }
+}
+
+fn dispatch_loona_call(
+    tool: &str,
+    operation: &str,
+    host: Option<&str>,
+    payload_hex: Option<&str>,
+    confirm: bool,
+) -> Value {
+    let tool_clean = tool.trim();
+    let op_clean = operation.trim().to_ascii_lowercase();
+    let allowed_tools = [
+        "loona_status",
+        "loona_probe",
+        "loona_protocol",
+        "loona_shell",
+        "loona_hardware",
+    ];
+    if !allowed_tools.contains(&tool_clean) {
+        return json!({
+            "success": false,
+            "dispatched": false,
+            "source": "loona-mcp",
+            "error": format!("'{tool_clean}' is outside the RobotCraft loona-mcp whitelist"),
+            "allowed": allowed_tools
+        });
+    }
+    let needs_confirm = matches!(
+        op_clean.as_str(),
+        "send_binary_frame" | "mtls_request" | "shell" | "push"
+    );
+    if needs_confirm && !confirm {
+        return json!({
+            "success": false,
+            "dispatched": false,
+            "confirm_required": true,
+            "source": "loona-mcp",
+            "tool": tool_clean,
+            "operation": op_clean,
+            "message": "Loona active transmission / shell ops require confirm=true."
+        });
+    }
+    let mut args = json!({});
+    if !op_clean.is_empty() && tool_clean != "loona_status" {
+        args["operation"] = json!(op_clean);
+    }
+    if let Some(h) = host.map(str::trim).filter(|s| !s.is_empty()) {
+        args["host"] = json!(h);
+    }
+    if let Some(hex) = payload_hex.map(str::trim).filter(|s| !s.is_empty()) {
+        args["payload_hex"] = json!(hex);
+    }
+    match peers::loona_tool_call(tool_clean, &args) {
+        Ok(peer) => {
+            let ok = peer
+                .get("success")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(peer.get("http_status").is_none());
+            json!({
+                "success": ok,
+                "dispatched": true,
+                "source": "loona-mcp",
+                "tool": tool_clean,
+                "operation": op_clean,
+                "peer": peer
+            })
+        }
+        Err(err) => json!({
+            "success": false,
+            "dispatched": false,
+            "source": "loona-mcp",
+            "tool": tool_clean,
+            "operation": op_clean,
             "error": err
         }),
     }

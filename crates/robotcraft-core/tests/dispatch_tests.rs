@@ -287,6 +287,21 @@ async fn yahboom_and_vla_gates_do_not_call_peers() -> Result<(), Box<dyn std::er
     assert_eq!(held_isaac["confirm_required"], true);
     assert_eq!(held_isaac["dispatched"], false);
 
+    let held_loona = dispatch(
+        Command::LoonaCall {
+            tool: "loona_protocol".to_string(),
+            operation: "send_binary_frame".to_string(),
+            host: Some("192.168.1.50".to_string()),
+            payload_hex: Some("ff 00 00 00 00 00 00 00 01 7f".to_string()),
+            confirm: false,
+        },
+        &store,
+    )
+    .await;
+    assert_eq!(held_loona["confirm_required"], true);
+    assert_eq!(held_loona["dispatched"], false);
+    assert_eq!(held_loona["source"], "loona-mcp");
+
     let posed = dispatch(
         Command::UrdfPose {
             path: String::new(),

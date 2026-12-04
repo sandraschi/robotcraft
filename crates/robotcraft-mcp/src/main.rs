@@ -76,6 +76,18 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         confirm: bool,
     },
+    /// Call a loona-mcp (:11069) tool (loona_probe, loona_protocol, loona_shell, ...). Active TX needs --confirm.
+    Loona {
+        tool: String,
+        #[arg(default_value = "")]
+        operation: String,
+        #[arg(long)]
+        host: Option<String>,
+        #[arg(long)]
+        payload_hex: Option<String>,
+        #[arg(long, default_value_t = false)]
+        confirm: bool,
+    },
     /// Read vla-mcp status, weights, and fleet bridge
     Vla,
     /// Whitelisted vla-mcp control call (health, infer_prepare, list_models, ...)
@@ -233,6 +245,25 @@ fn main() {
         }
         Some(Commands::Vla) => {
             let res = rt.block_on(dispatch(Command::VlaSnapshot, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::Loona {
+            tool,
+            operation,
+            host,
+            payload_hex,
+            confirm,
+        }) => {
+            let res = rt.block_on(dispatch(
+                Command::LoonaCall {
+                    tool,
+                    operation,
+                    host,
+                    payload_hex,
+                    confirm,
+                },
+                &store,
+            ));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         Some(Commands::VlaCall {
@@ -422,6 +453,21 @@ fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
                                 "required": ["operation"]
                             }
                         },
+                        {
+                            "name": "loona_call",
+                            "description": "Call a whitelisted tool on loona-mcp (:11069). Active TX ops (send_binary_frame, mtls_request, shell, push) require confirm=true.",
+                            "inputSchema": {
+                                "type": "object",
+                                "properties": {
+                                    "tool": { "type": "string", "description": "loona_status, loona_probe, loona_protocol, loona_shell, or loona_hardware" },
+                                    "operation": { "type": "string" },
+                                    "host": { "type": "string" },
+                                    "payload_hex": { "type": "string" },
+                                    "confirm": { "type": "boolean" }
+                                },
+                                "required": ["tool"]
+                            }
+                        },
                         { "name": "vla_snapshot", "description": "Read vla-mcp status, weight catalog, tool list, and fleet bridge.", "inputSchema": { "type": "object", "properties": {} } },
                         {
                             "name": "vla_call",
@@ -574,6 +620,26 @@ fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
                             Command::YahboomCall {
                                 operation,
                                 param1,
+                                confirm,
+                            },
+                            store,
+                        ))
+                    }
+                    "loona_call" => {
+                        let tool = args["tool"]
+                            .as_str()
+                            .unwrap_or("loona_status")
+                            .to_string();
+                        let operation = args["operation"].as_str().unwrap_or("").to_string();
+                        let host = args["host"].as_str().map(str::to_string);
+                        let payload_hex = args["payload_hex"].as_str().map(str::to_string);
+                        let confirm = args["confirm"].as_bool().unwrap_or(false);
+                        rt.block_on(dispatch(
+                            Command::LoonaCall {
+                                tool,
+                                operation,
+                                host,
+                                payload_hex,
                                 confirm,
                             },
                             store,
