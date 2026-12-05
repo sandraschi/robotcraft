@@ -17,6 +17,7 @@
 | `electronics/saschirob-pdu/` | `boardcraft/electronics/saschirob-pdu/` | **Canonical** (2026-12-05) |
 | `docs/ELECTRICAL_POWER_SCHEMATIC.md` | `boardcraft/docs/saschirob/` | Copied |
 | `models/fabrication/` | robotcraft (planned) `assets/saschibot/` | Update `GetRobotCadPlan` paths |
+| `models/fabrication/stl/vredeman-palace-cad/` | tombstone in archived repo @ commit after `df57aad` | Vredeman palace CAD/Blender/FreeCAD; ingest to robotcraft when needed |
 | `simulation/` | robotcraft (planned) `simulation/saschibot/` | Not copied yet |
 | `crates/`, `mcpb/`, MCP tools | robotcraft-hal + MCP (planned) | Use archived binary or lineage SHA until port |
 | `docs/` (PRD, BOM, demo) | robotcraft (planned) `docs/saschibot/` | Not copied yet |
