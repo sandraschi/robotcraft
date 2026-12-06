@@ -11,6 +11,7 @@ pub const DEFAULT_YAHBOOM_URL: &str = "http://127.0.0.1:10892";
 pub const DEFAULT_VLA_URL: &str = "http://127.0.0.1:11024";
 pub const DEFAULT_ISAAC_URL: &str = "http://127.0.0.1:11049";
 pub const DEFAULT_LOONA_URL: &str = "http://127.0.0.1:11069";
+pub const DEFAULT_OPEN_DRONE_URL: &str = "http://127.0.0.1:11222";
 
 const MOTION_OPS: &[&str] = &[
     "forward",
@@ -32,6 +33,13 @@ pub fn is_loona_id(robot_id: &str) -> bool {
     matches!(
         robot_id.trim().to_ascii_lowercase().as_str(),
         "loona" | "loona_petbot" | "petbot" | "ky004" | "keyi_loona"
+    )
+}
+
+pub fn is_open_drone_id(robot_id: &str) -> bool {
+    matches!(
+        robot_id.trim().to_ascii_lowercase().as_str(),
+        "tello" | "tello_class_aerial" | "open_drone" | "aerial_drone" | "ryze_tello"
     )
 }
 
@@ -73,6 +81,13 @@ pub fn loona_base() -> Option<String> {
     normalize_base(
         std::env::var("ROBOTCRAFT_LOONA_URL").ok().as_deref(),
         DEFAULT_LOONA_URL,
+    )
+}
+
+pub fn open_drone_base() -> Option<String> {
+    normalize_base(
+        std::env::var("ROBOTCRAFT_OPEN_DRONE_URL").ok().as_deref(),
+        DEFAULT_OPEN_DRONE_URL,
     )
 }
 
@@ -148,12 +163,17 @@ pub fn probe_peers() -> Value {
         Some(base) => probe_get("loona-mcp", &base, "/health"),
         None => disabled("loona-mcp"),
     };
+    let open_drone = match open_drone_base() {
+        Some(base) => probe_get("open-drone-mcp", &base, "/api/health"),
+        None => disabled("open-drone-mcp"),
+    };
     json!({
         "success": true,
         "yahboom": yahboom,
         "vla": vla,
         "isaac": isaac,
-        "loona": loona
+        "loona": loona,
+        "open_drone": open_drone
     })
 }
 
@@ -210,6 +230,11 @@ pub fn yahboom_tool(operation: &str, param1: Option<&str>) -> Result<Value, Stri
 pub fn loona_status() -> Result<Value, String> {
     let base = loona_base().ok_or_else(|| "loona-mcp disabled".to_string())?;
     get_json(&format!("{base}/api/status"))
+}
+
+pub fn open_drone_health() -> Result<Value, String> {
+    let base = open_drone_base().ok_or_else(|| "open-drone-mcp disabled".to_string())?;
+    get_json(&format!("{base}/api/health"))
 }
 
 pub fn loona_tool_call(tool: &str, arguments: &Value) -> Result<Value, String> {

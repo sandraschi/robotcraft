@@ -133,6 +133,7 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 | Sibling App / Repo | Role & Handoff | Boundary |
 |---|---|---|
 | `yahboom-mcp` (`:10892`) | Owns physical Raspbot / ROSMASTER X3 serial/ROS bridge, telemetry, and `stop_all`. | RobotCraft sends HTTP control/stop; never talks to serial directly. |
+| `open-drone-mcp` (`:11222`) | Aerial MCP: Tello UDP, Crazyflie, MAVLink; safety harness + cognitive aerial docs (no ROS on thin drones). | RobotCraft probes `/api/health`; flight via MCP tools, not direct UDP. Set `ROBOTCRAFT_OPEN_DRONE_URL` or `off`. |
 | `vla-mcp` (`:11024`) | Owns Wall-OSS, X-VLA, weight catalog, and dataset episodes. | RobotCraft reads snapshots & whitelisted prepare/download calls only. |
 | `isaac-mcp` (`:11049`) | Owns Isaac Sim health, scene catalog, and headless job execution. | RobotCraft probes scenes and starts confirmed jobs; not a live 3D twin. |
 | `norirobotics-mcp` | Provides Nori A3 `nori.expanded.urdf`, STEP/STL printables, and GLB assets. | Read-only URDF consumption via `ROBOTCRAFT_NORI_URDF`. |
