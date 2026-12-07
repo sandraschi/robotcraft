@@ -11,6 +11,7 @@
 mod dojo_ui;
 mod fleet_ui;
 mod help_ui;
+mod preview;
 
 use databasecraft_store::DatabaseStore;
 use eframe::egui::{self, Color32, Vec2};
@@ -97,6 +98,10 @@ pub struct RobotCraftGui {
     pub dojo_goal_y: f32,
     pub dojo_lidar_rays: usize,
     pub fleet: fleet_ui::FleetState,
+    /// Robot the current `urdf_pose` belongs to.
+    pub urdf_robot: String,
+    pub urdf_model: Option<robotcraft_core::urdf::ParsedUrdf>,
+    pub preview: Option<preview::Preview>,
 }
 
 impl RobotCraftGui {
@@ -165,6 +170,9 @@ impl RobotCraftGui {
             dojo_goal_y: 3.2,
             dojo_lidar_rays: 72,
             fleet: fleet_ui::FleetState::default(),
+            urdf_robot: String::new(),
+            urdf_model: None,
+            preview: None,
         };
         app.fetch_telemetry();
         app.fetch_model();
@@ -359,13 +367,14 @@ impl RobotCraftGui {
 
     pub fn reload_urdf(&mut self) {
         let joints = self.urdf_joint_values.clone();
-        let res = self.runtime.block_on(dispatch(
-            Command::UrdfPose {
-                path: String::new(),
-                joints,
-            },
-            &self.store,
-        ));
+        let path = preview::urdf_path_for(&self.selected_robot)
+            .unwrap_or("")
+            .to_string();
+        let res = self
+            .runtime
+            .block_on(dispatch(Command::UrdfPose { path, joints }, &self.store));
+        self.urdf_robot = self.selected_robot.clone();
+        self.urdf_model = preview::load_model(&self.selected_robot);
         if res
             .get("success")
             .and_then(|v| v.as_bool())
@@ -1180,10 +1189,12 @@ impl eframe::App for RobotCraftGui {
 
                 ui.horizontal(|ui| {
                     ui.label("Selected Robot for 3D View:");
-                    if ui.selectable_label(self.selected_robot == "saschibot", "🤖 Saschibot P6 (14-DOF)").clicked() {
+                    if ui.selectable_label(self.selected_robot == "saschibot", "🤖 Saschibot P6 (URDF)").clicked() {
                         self.selected_robot = "saschibot".to_string();
+                        self.urdf_joint_values.clear();
                         self.fetch_telemetry();
                         self.fetch_cad();
+                        self.reload_urdf();
                     }
                     if ui.selectable_label(self.selected_robot == "nori_a3", "🤖 NoriRobotics A3 (16-DOF)").clicked() {
                         self.selected_robot = "nori_a3".to_string();
@@ -1246,6 +1257,7 @@ impl eframe::App for RobotCraftGui {
                 });
 
                 ui.add_space(4.0);
+                preview::controls(self, ui);
 
                 // Interactive 3D Viewport
                 let vp_width = ui.available_width().max(360.0);
@@ -1271,6 +1283,15 @@ impl eframe::App for RobotCraftGui {
                     self.viewer_yaw += 0.015;
                     ui.ctx().request_repaint();
                 }
+
+                // Load the URDF lazily when a URDF robot is shown, then advance any preview.
+                if preview::urdf_path_for(&self.selected_robot).is_some()
+                    && self.urdf_robot != self.selected_robot
+                {
+                    self.urdf_joint_values.clear();
+                    self.reload_urdf();
+                }
+                preview::tick(self, ui.ctx());
 
                 // Dark viewport background with border
                 painter.rect_filled(vp_rect, 8.0, Color32::from_rgb(9, 13, 22));
@@ -1305,7 +1326,9 @@ impl eframe::App for RobotCraftGui {
 
                 let wire = self.viewer_show_wireframe;
 
-                let urdf_links = if self.selected_robot == "nori_a3" {
+                let urdf_links = if preview::urdf_path_for(&self.selected_robot).is_some()
+                    && self.urdf_robot == self.selected_robot
+                {
                     self.urdf_pose.as_ref().and_then(|pose| pose.get("links")).and_then(|links| links.as_array()).cloned()
                 } else {
                     None
@@ -1456,9 +1479,9 @@ impl eframe::App for RobotCraftGui {
 
                 ui.add_space(8.0);
 
-                if self.selected_robot == "nori_a3" {
+                if preview::urdf_path_for(&self.selected_robot).is_some() {
                     ui.horizontal(|ui| {
-                        if ui.button("Reload Nori URDF").clicked() {
+                        if ui.button("Reload URDF").clicked() {
                             self.urdf_joint_values.clear();
                             self.reload_urdf();
                         }
@@ -1599,9 +1622,41 @@ impl eframe::App for RobotCraftGui {
                     });
                 });
 
+                if self.selected_robot == "saschibot" {
+                    ui.add_space(6.0);
+                    ui.columns(2, |cols| {
+                        cols[0].group(|ui| {
+                            ui.colored_label(Color32::from_rgb(56, 189, 248), "Mast up and down");
+                            ui.label("Telescoping column: lift_stage2 and lift_stage3 to full travel and back.");
+                            if ui.button("▶ Mast up/down").clicked() {
+                                self.trigger_ai_workflow("mast_up_down");
+                            }
+                        });
+                        cols[1].group(|ui| {
+                            ui.colored_label(Color32::from_rgb(236, 72, 153), "Dance");
+                            ui.label("Base sway, alternating arms, mast bounce.");
+                            if ui.button("▶ Dance").clicked() {
+                                self.trigger_ai_workflow("dance");
+                            }
+                        });
+                    });
+                }
+
+                if self.workflow_result.is_some() {
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("🎬 Preview in 3D viewport").on_hover_text("Plays the canned keyframes on the URDF. Nothing is sent to a robot or simulator.").clicked() {
+                            preview::start(self, false);
+                        }
+                        if ui.button("🔁 Preview (loop)").clicked() {
+                            preview::start(self, true);
+                        }
+                    });
+                }
+
                 if let Some(ref wf) = self.workflow_result {
                     ui.add_space(10.0);
-                    ui.heading("Execution Trajectory Log");
+                    ui.heading("Canned keyframes (not executed)");
                     ui.group(|ui| {
                         ui.monospace(serde_json::to_string_pretty(wf).unwrap_or_default());
                     });
@@ -2091,6 +2146,34 @@ mod tests {
         app.trigger_estop();
         assert_eq!(app.linear_x, 0.0);
         assert_eq!(app.angular_z, 0.0);
+    }
+
+    #[test]
+    fn mast_preview_poses_the_saschibot_urdf_without_sending_anything() {
+        let mut app = test_gui();
+        app.selected_robot = "saschibot".to_string();
+        app.trigger_ai_workflow("mast_up_down");
+        assert_eq!(
+            app.workflow_result.as_ref().map(|r| r["executed"].clone()),
+            Some(serde_json::json!(false))
+        );
+        preview::start(&mut app, true);
+        assert!(app.preview.is_some());
+        assert_eq!(app.urdf_robot, "saschibot");
+        assert!(app.urdf_model.is_some());
+        let ctx = egui::Context::default();
+        preview::tick(&mut app, &ctx);
+        let links = app
+            .urdf_pose
+            .as_ref()
+            .and_then(|p| p["links"].as_array().map(|a| a.len()))
+            .unwrap_or(0);
+        assert!(links > 10, "links {links}");
+        assert!(app
+            .urdf_joint_values
+            .iter()
+            .any(|(n, _)| n == "lift_stage3"));
+        assert_eq!(app.active_workspace, ActiveWorkspace::ThreeJsViewer);
     }
 
     #[test]
