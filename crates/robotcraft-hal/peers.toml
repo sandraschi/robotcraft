@@ -1,0 +1,257 @@
+# RobotCraft peer registry (bundled into the binary).
+#
+# Override per user: `peers.toml` in the RobotCraft config dir, or the file named by
+# ROBOTCRAFT_PEERS_FILE. A peer there with the same `id` replaces this entry; a new id adds a
+# peer; `enabled = false` hides one. Per peer, ROBOTCRAFT_<ID>_URL (id uppercased) overrides
+# base_url, and `off` or empty disables it.
+#
+# Status rules are JSON pointers into {"health": <health body>, "status": <status body>}.
+# Order: degraded_when, then simulated_when, then live_when; no match means "up".
+# Nothing is ever "live" unless its live_when rule passes.
+#
+# Health and status shapes were read from each server's source on 2026-12-07. Only yahboom and
+# open_drone were checked against a running server.
+
+[[peer]]
+id = "yahboom"
+server = "yahboom-mcp"
+kind = "robot"
+base_url = "http://127.0.0.1:10892"
+health_path = "/api/v1/health"
+status_path = "/api/v1/telemetry"
+robots = ["yahboom_rover", "yahboom", "raspbot", "boomy", "rosmaster"]
+capabilities = ["health", "telemetry", "motion", "estop", "camera"]
+hardware = "present"
+estop_path = "/api/v1/stop_all"
+adapter = "yahboom"
+note = "Boomy, Yahboom Raspbot v2. Live only when the telemetry status says live."
+[peer.read_paths]
+telemetry = "/api/v1/telemetry"
+sensors = "/api/v1/sensors"
+diagnostics = "/api/v1/diagnostics"
+[peer.live_when]
+all = [{ path = "/status/status", equals = "live" }]
+[peer.simulated_when]
+any = [{ path = "/status/source", equals = "simulated" }]
+
+[[peer]]
+id = "loona"
+server = "loona-mcp"
+kind = "robot"
+base_url = "http://127.0.0.1:11069"
+health_path = "/health"
+status_path = "/api/status"
+robots = ["loona_petbot", "loona", "petbot", "ky004", "keyi_loona"]
+capabilities = ["health", "tools"]
+hardware = "unknown"
+adapter = "loona"
+note = "KEYi Loona KY004. loona-mcp reports a configured IP, not a live link, so RobotCraft never marks it live."
+[peer.read_paths]
+status = "/api/status"
+tools = "/api/tools"
+
+[[peer]]
+id = "open_drone"
+server = "open-drone-mcp"
+kind = "robot"
+base_url = "http://127.0.0.1:11222"
+health_path = "/api/health"
+robots = ["tello_class_aerial", "tello", "open_drone", "aerial_drone", "ryze_tello"]
+capabilities = ["health", "telemetry", "estop"]
+hardware = "unknown"
+estop_path = "/api/emergency-stop"
+note = "Flight stays in open-drone-mcp; RobotCraft reads and can e-stop only."
+[peer.read_paths]
+telemetry = "/api/telemetry"
+safety = "/api/safety"
+audit = "/api/audit"
+[peer.live_when]
+all = [{ path = "/health/connected", equals = true }, { path = "/health/simulated", equals = false }]
+[peer.simulated_when]
+any = [{ path = "/health/simulated", equals = true }]
+
+[[peer]]
+id = "bumi"
+server = "bumi-mcp"
+kind = "robot"
+base_url = "http://127.0.0.1:10774"
+health_path = "/api/v1/health"
+robots = ["noetix_bumi", "bumi", "noetix"]
+capabilities = ["health", "telemetry", "estop"]
+hardware = "absent"
+estop_path = "/api/v1/control/estop"
+note = "Noetix Bumi. No hardware yet; RobotCraft shows a studio fixture."
+[peer.read_paths]
+telemetry = "/api/v1/telemetry"
+[peer.live_when]
+all = [{ path = "/health/connected", equals = true }, { path = "/health/mock", equals = false }]
+[peer.simulated_when]
+any = [{ path = "/health/mock", equals = true }]
+
+[[peer]]
+id = "nori"
+server = "norirobotics-mcp"
+kind = "robot"
+base_url = "http://127.0.0.1:11970"
+health_path = "/api/health"
+status_path = "/api/status"
+robots = ["nori_a3", "nori", "norirobotics"]
+capabilities = ["health", "estop", "model"]
+hardware = "absent"
+estop_path = "/api/control/estop"
+note = "Nori Robotics A3. No hardware yet; RobotCraft shows a studio fixture."
+[peer.read_paths]
+status = "/api/status"
+capabilities = "/api/capabilities"
+[peer.live_when]
+all = [{ path = "/status/session_connected", equals = true }, { path = "/status/mock", equals = false }]
+[peer.simulated_when]
+any = [{ path = "/status/mock", equals = true }]
+
+[[peer]]
+id = "lidar"
+server = "lidar-mcp"
+kind = "sensor"
+base_url = "http://127.0.0.1:11228"
+health_path = "/api/health"
+status_path = "/api/status"
+capabilities = ["health", "scans"]
+hardware = "unknown"
+note = "YDLIDAR over USB serial. lidar_configured means a port is set, not that the sensor answers."
+[peer.read_paths]
+status = "/api/status"
+scans = "/api/scans"
+ports = "/api/ports"
+
+[[peer]]
+id = "mujoco"
+server = "mujoco-mcp"
+kind = "simulator"
+base_url = "http://127.0.0.1:11046"
+health_path = "/api/health"
+capabilities = ["health", "models", "simulations"]
+hardware = "none"
+note = "MuJoCo. Degraded (MOCK data) when the mujoco module is missing."
+[peer.read_paths]
+models = "/api/models"
+simulations = "/api/simulations"
+[peer.live_when]
+all = [{ path = "/health/mujoco_available", equals = true }]
+[peer.degraded_when]
+any = [{ path = "/health/mujoco_available", equals = false }]
+
+[[peer]]
+id = "gazebo"
+server = "gazebo-mcp"
+kind = "simulator"
+base_url = "http://127.0.0.1:10991"
+health_path = "/api/health"
+capabilities = ["health", "worlds", "simulations"]
+hardware = "none"
+note = "Gazebo. On Goliath, Gazebo Jetty is installed in WSL Ubuntu only."
+[peer.read_paths]
+worlds = "/api/worlds"
+simulations = "/api/simulations"
+[peer.live_when]
+all = [{ path = "/health/gz_available", equals = true }]
+[peer.degraded_when]
+any = [{ path = "/health/gz_available", equals = false }]
+
+[[peer]]
+id = "isaac"
+server = "isaac-mcp"
+kind = "simulator"
+base_url = "http://127.0.0.1:11049"
+health_path = "/api/health"
+capabilities = ["health", "scenes", "jobs"]
+hardware = "none"
+adapter = "isaac"
+[peer.read_paths]
+scenes = "/api/scenes"
+simulations = "/api/simulations"
+[peer.live_when]
+any = [{ path = "/health/isaac_available", equals = true }, { path = "/health/data/isaac_available", equals = true }]
+[peer.degraded_when]
+any = [{ path = "/health/isaac_available", equals = false }, { path = "/health/data/isaac_available", equals = false }]
+
+[[peer]]
+id = "unitree"
+server = "unitree-mcp"
+kind = "simulator"
+base_url = "http://127.0.0.1:11052"
+health_path = "/api/health"
+robots = ["unitree_go2", "go2", "quadruped"]
+capabilities = ["health"]
+hardware = "absent"
+note = "Unitree Go2, H1, G1 in MuJoCo sim. No hardware."
+
+[[peer]]
+id = "limx"
+server = "limx-robotics-mcp"
+kind = "simulator"
+base_url = "http://127.0.0.1:11044"
+health_path = "/api/health"
+capabilities = ["health"]
+hardware = "absent"
+note = "LimX TRON 1 and Oli in MuJoCo sim. No hardware."
+
+[[peer]]
+id = "vla"
+server = "vla-mcp"
+kind = "policy"
+base_url = "http://127.0.0.1:11024"
+health_path = "/api/health"
+status_path = "/api/v1/status"
+capabilities = ["health", "status", "episodes"]
+hardware = "none"
+adapter = "vla"
+note = "VLA bridge. Its own README calls it alpha; no training runs from RobotCraft."
+[peer.read_paths]
+status = "/api/v1/status"
+fleet = "/api/v1/fleet"
+episodes = "/api/v1/dataset/episodes?limit=20"
+
+[[peer]]
+id = "teleoperator"
+server = "teleoperator-mcp"
+kind = "tool"
+base_url = "http://127.0.0.1:10901"
+health_path = "/api/v1/health"
+capabilities = ["health", "claims", "estop"]
+hardware = "none"
+estop_path = "/api/v1/teleop/estop"
+note = "WebXR teleop gateway. RobotCraft refuses motion on a robot it reports as claimed."
+[peer.read_paths]
+claims = "/api/v1/session/claims"
+supervision = "/api/v1/supervision"
+robots = "/api/v1/robots"
+
+[[peer]]
+id = "robotics"
+server = "robotics-mcp"
+kind = "tool"
+base_url = "http://127.0.0.1:11199"
+health_path = "/health"
+capabilities = ["health", "robots"]
+hardware = "none"
+note = "Robot hub. Read-only in RobotCraft so each robot keeps one driver."
+[peer.read_paths]
+robots = "/api/v1/robots"
+
+[[peer]]
+id = "ros"
+server = "ros-mcp"
+kind = "tool"
+base_url = "http://127.0.0.1:11050"
+health_path = "/api/health"
+capabilities = ["health", "topics", "nodes"]
+hardware = "none"
+note = "ROS 2 bridge. Read-only in RobotCraft: no publish."
+[peer.read_paths]
+topics = "/api/topics"
+nodes = "/api/nodes"
+services = "/api/services"
+[peer.live_when]
+any = [{ path = "/health/data/ros_available", equals = true }, { path = "/health/ros_available", equals = true }]
+[peer.degraded_when]
+any = [{ path = "/health/success", equals = false }, { path = "/health/data/ros_available", equals = false }]

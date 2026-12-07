@@ -11,6 +11,7 @@
 #![deny(clippy::todo)]
 
 pub mod peers;
+pub mod registry;
 
 use serde::{Deserialize, Serialize};
 

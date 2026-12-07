@@ -56,39 +56,36 @@ pub fn normalize_base(raw: Option<&str>, default_url: &str) -> Option<String> {
     }
 }
 
+/// Base URL of a registry peer after the user file and `ROBOTCRAFT_<ID>_URL`. A peer the
+/// user hid (`enabled = false`) or set to `off` is `None`.
+fn registry_base(id: &str) -> Option<String> {
+    crate::registry::global()
+        .get(id)
+        .and_then(crate::registry::base_for)
+}
+
 pub fn yahboom_base() -> Option<String> {
-    normalize_base(
-        std::env::var("ROBOTCRAFT_YAHBOOM_URL").ok().as_deref(),
-        DEFAULT_YAHBOOM_URL,
-    )
+    registry_base("yahboom")
 }
 
 pub fn vla_base() -> Option<String> {
-    normalize_base(
-        std::env::var("ROBOTCRAFT_VLA_URL").ok().as_deref(),
-        DEFAULT_VLA_URL,
-    )
+    registry_base("vla")
 }
 
 pub fn isaac_base() -> Option<String> {
-    normalize_base(
-        std::env::var("ROBOTCRAFT_ISAAC_URL").ok().as_deref(),
-        DEFAULT_ISAAC_URL,
-    )
+    registry_base("isaac")
 }
 
 pub fn loona_base() -> Option<String> {
-    normalize_base(
-        std::env::var("ROBOTCRAFT_LOONA_URL").ok().as_deref(),
-        DEFAULT_LOONA_URL,
-    )
+    registry_base("loona")
 }
 
 pub fn open_drone_base() -> Option<String> {
-    normalize_base(
-        std::env::var("ROBOTCRAFT_OPEN_DRONE_URL").ok().as_deref(),
-        DEFAULT_OPEN_DRONE_URL,
-    )
+    registry_base("open_drone")
+}
+
+pub fn teleoperator_base() -> Option<String> {
+    registry_base("teleoperator")
 }
 
 fn agent() -> ureq::Agent {
@@ -156,53 +153,51 @@ fn disabled(peer: &str) -> Value {
     })
 }
 
+/// Probe every registry peer. `peers` holds one row per server with its state; the five
+/// legacy keys (`yahboom`, `vla`, `isaac`, `loona`, `open_drone`) keep their old shape for
+/// existing callers.
 pub fn probe_peers() -> Value {
-    let yahboom = match yahboom_base() {
-        Some(base) => probe_get("yahboom-mcp", &base, "/api/v1/health"),
-        None => disabled("yahboom-mcp"),
-    };
-    let vla = match vla_base() {
-        Some(base) => probe_get("vla-mcp", &base, "/api/health"),
-        None => disabled("vla-mcp"),
-    };
-    let isaac = match isaac_base() {
-        Some(base) => probe_get("isaac-mcp", &base, "/api/health"),
-        None => disabled("isaac-mcp"),
-    };
-    let loona = match loona_base() {
-        Some(base) => probe_get("loona-mcp", &base, "/health"),
-        None => disabled("loona-mcp"),
-    };
-    let open_drone = match open_drone_base() {
-        Some(base) => probe_get("open-drone-mcp", &base, "/api/health"),
-        None => disabled("open-drone-mcp"),
-    };
-    json!({
-        "success": true,
-        "yahboom": yahboom,
-        "vla": vla,
-        "isaac": isaac,
-        "loona": loona,
-        "open_drone": open_drone
-    })
-}
-
-fn probe_get(peer: &str, base: &str, path: &str) -> Value {
-    let url = format!("{base}{path}");
-    match get_json(&url) {
-        Ok(body) => json!({
-            "peer": peer,
-            "reachable": true,
-            "base_url": base,
-            "body": body
-        }),
-        Err(err) => json!({
-            "peer": peer,
-            "reachable": false,
-            "base_url": base,
-            "error": err
-        }),
+    let registry = crate::registry::global();
+    let rows = crate::registry::probe_all(registry);
+    let mut counts = serde_json::Map::new();
+    for row in &rows {
+        let key = row.state.as_str().to_string();
+        let n = counts.get(&key).and_then(|v| v.as_u64()).unwrap_or(0);
+        counts.insert(key, json!(n + 1));
     }
+    let mut out = json!({
+        "success": true,
+        "peer_count": rows.len(),
+        "by_state": counts,
+        "registry_error": crate::registry::global_load_error(),
+        "note": "live means the server's own answer passed the registry's live rule; up means it answers and nothing more",
+        "peers": rows
+    });
+    for (legacy, id) in [
+        ("yahboom", "yahboom"),
+        ("vla", "vla"),
+        ("isaac", "isaac"),
+        ("loona", "loona"),
+        ("open_drone", "open_drone"),
+    ] {
+        let row = rows.iter().find(|r| r.id == id);
+        let value = match row {
+            Some(r) if r.state == crate::registry::PeerState::Disabled => disabled(&r.server),
+            Some(r) => json!({
+                "peer": r.server,
+                "reachable": r.state != crate::registry::PeerState::Offline,
+                "state": r.state,
+                "base_url": r.base_url,
+                "body": r.health,
+                "error": r.error
+            }),
+            None => disabled(id),
+        };
+        if let Some(obj) = out.as_object_mut() {
+            obj.insert(legacy.to_string(), value);
+        }
+    }
+    out
 }
 
 pub fn yahboom_health() -> Result<Value, String> {
@@ -235,6 +230,18 @@ pub fn yahboom_tool(operation: &str, param1: Option<&str>) -> Result<Value, Stri
         "param1": param1,
     });
     post_json(&format!("{base}/api/v1/control/tool"), &body, &[])
+}
+
+/// Active teleoperator-mcp claims, keyed by robot id. `Ok(None)` when teleoperator is off or
+/// not running: then nothing is claimed through it.
+pub fn teleoperator_claims() -> Result<Option<Value>, String> {
+    let Some(base) = teleoperator_base() else {
+        return Ok(None);
+    };
+    match get_json(&format!("{base}/api/v1/session/claims")) {
+        Ok(body) => Ok(body.get("claims").cloned()),
+        Err(_) => Ok(None),
+    }
 }
 
 pub fn loona_status() -> Result<Value, String> {
@@ -386,9 +393,20 @@ mod tests {
     #[test]
     fn unreachable_peer_reports_unreachable() {
         // Port 9 (discard) on loopback is closed on CI and dev machines.
-        let probe = probe_get("test-peer", "http://127.0.0.1:9", "/health");
-        assert_eq!(probe["reachable"], false);
-        assert!(probe["error"].is_string());
+        let spec = crate::registry::Registry::parse(
+            "[[peer]]\nid='zz_test_closed'\nserver='closed'\nkind='tool'\nbase_url='http://127.0.0.1:9'\nhealth_path='/health'\n",
+        );
+        assert!(spec.is_ok());
+        let Ok(reg) = spec else {
+            return;
+        };
+        let Some(peer) = reg.get("zz_test_closed") else {
+            return;
+        };
+        let probe = crate::registry::probe(peer);
+        assert_eq!(probe.state, crate::registry::PeerState::Offline);
+        assert!(probe.error.is_some());
+        assert!(probe.health.is_none());
     }
 
     #[test]
