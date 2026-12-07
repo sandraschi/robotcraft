@@ -175,7 +175,7 @@ a different agent, not by the one that did the work.
 | Step | Work |
 |---|---|
 | 1.1 | Checkpoint commit and push. `cargo fmt --all`. |
-| 1.2 | Remove `databasecraft-store` from the workspace and all four crates; drop the store from `dispatch` and the call sites. (If Sandra wants persistence later, add it back as a git dependency on `sandraschi/databasecraft`.) |
+| 1.2 | Fresh-clone build: if 5.2 is accepted, the `../databasecraft` path becomes a git dependency pinned to a commit; if not, `databasecraft-store` is removed from the workspace, the four crates and `dispatch`. |
 | 1.3 | Paths: viewer HTML bundled with `include_str!` and written to a temp file before opening; loona `source_repo` becomes the repo name plus the doc names, no drive path; Nori URDF from `ROBOTCRAFT_NORI_URDF`, then a user setting chosen with a file dialog (`rfd` crate), else "not loaded" in the UI (no machine default); brochure line shows the GitHub URL. Add a test that greps shipped sources for drive-letter paths. |
 | 1.4 | Fixtures: zero velocities, `is_armed: false`, ids marked `FIXTURE-`, battery `null`. Canned workflows return `"mode": "canned"` and wording that says nothing was executed. Catalog protocol strings say "fixture, no transport". HAL doc comment and unused `HardwareKind` variants corrected. |
 | 1.5 | CI: `.github/workflows/ci.yml` on `windows-latest` and `ubuntu-latest`: fmt check, clippy `-D warnings`, `cargo test --workspace`. Tests that need a local file or server are `#[ignore]` with a reason, not silently skipped. |
@@ -234,6 +234,40 @@ Total: about 10 working days across the three phases, plus your time for the HIL
 7. **robotics-mcp overlap.** It can also drive Yahboom and Nori. Show it read-only in RobotCraft
    so each robot keeps one driver?
 8. **Saschibot sims.** Ingest only the MuJoCo MJCF, or also the Godot, Unity and Overte folders?
+
+### 5.1 Answers (Sandra, 2026-12-07 12:41)
+
+1. Conform to GitHub defaults: rename trunk `master` to `main` in Phase 1 step 1.1
+   (`gh api` branch rename, which also moves the default branch; local clone re-pointed).
+2. universal-actuator-mcp stays out of the registry. Sandra thinks it is old, misnamed and
+   should probably be retired; that is a separate decision outside robotcraft.
+3. Open: Sandra asks whether a persistent store is needed. Proposal below (5.2).
+4. OK: leave v0.3.0 as is, ship 0.4.0 as pre-release.
+5. MuJoCo first. Gazebo is installed after all: Gazebo Jetty (`gz-sim10` 10.1.0, `/usr/bin/gz`)
+   in WSL Ubuntu, not on Windows. gazebo-mcp documents Garden/Harmonic, so Jetty support is
+   unverified; Gazebo becomes a later second simulator, not part of this plan's exits.
+6. Yes: refuse motion when teleoperator-mcp reports another holder's claim.
+7. Undecided: default to read-only for robotics-mcp (no control through it). Revisit later.
+8. Ingest all Saschibot simulation folders (MuJoCo, Godot, Unity, Overte, viewer).
+
+### 5.2 Persistent store proposal (answer to 3)
+
+Today nothing persists: the store is in-memory and `dispatch` never touches it. There are real
+reasons to persist once the registry exists, so the proposal is to keep databasecraft-store and
+use it, not drop it:
+
+- **audit log**: every gated command from any surface (time, CLI / MCP / egui, peer, op, args,
+  confirm flag, result, refusal reason such as `confirm_required` or `claimed_by`). This is the
+  record of what the cockpit told robots to do.
+- **peer status history**: one row per status change (not per 5 s probe), 30-day retention.
+- **HIL runs** (Boomy check: telemetry before and after, outcome) and **sim runs** (MuJoCo job,
+  returned pose).
+
+Settings (Nori URDF path, peer overrides) stay in TOML files, which a person can edit.
+Mechanics: replace the `../databasecraft` path with a git dependency pinned to a commit
+(databasecraft's newest tag is v0.5.0 while the crate says 0.7.0, so a rev pin, not a tag);
+database file `robotcraft.db` in the platform data dir; in-memory in tests. CLI `audit` and MCP
+`audit_log` read it. This adds about 0.5 day to Phase 2.
 
 ## 6. Not done in Phase 0
 
