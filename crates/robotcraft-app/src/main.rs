@@ -328,6 +328,32 @@ impl RobotCraftGui {
         self.vla_snapshot = Some(res);
     }
 
+    /// File dialog, then store the choice in the user settings so the next start finds it.
+    pub fn choose_urdf_file(&mut self) {
+        let picked = rfd::FileDialog::new()
+            .add_filter("URDF", &["urdf", "xml"])
+            .set_title("Open URDF")
+            .pick_file();
+        let Some(path) = picked else {
+            return;
+        };
+        let mut settings = robotcraft_core::settings::load();
+        settings.nori_urdf = Some(path.clone());
+        match robotcraft_core::settings::save(&settings) {
+            Ok(saved) => {
+                self.urdf_joint_values.clear();
+                self.reload_urdf();
+                if self.urdf_pose.is_some() {
+                    self.status_message =
+                        format!("{} (saved to {})", self.status_message, saved.display());
+                }
+            }
+            Err(err) => {
+                self.status_message = format!("URDF {} not saved: {err}", path.display());
+            }
+        }
+    }
+
     pub fn reload_urdf(&mut self) {
         let joints = self.urdf_joint_values.clone();
         let res = self.runtime.block_on(dispatch(
@@ -756,6 +782,10 @@ impl eframe::App for RobotCraftGui {
         egui::Panel::top("desktop_menu_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 let r_file = ui.menu_button("File", |ui| {
+                    if ui.button("Open URDF...").clicked() {
+                        ui.close();
+                        self.choose_urdf_file();
+                    }
                     if ui.button("Sync Joint States").clicked() {
                         self.fetch_telemetry();
                         ui.close();
@@ -1177,17 +1207,23 @@ impl eframe::App for RobotCraftGui {
 
                 // Viewport Controls Toolbar
                 ui.horizontal(|ui| {
-                    let viewer_path = std::env::current_dir()
-                        .map(|p| p.join("web").join("three_viewer.html").to_string_lossy().to_string())
-                        .unwrap_or_else(|_| "D:/Dev/repos/robotcraft/web/three_viewer.html".to_string());
-
                     if ui.button("🚀 Open WebGL Three.js Studio (Browser)").on_hover_text("Open full Three.js WebGL canvas in default web browser").clicked() {
-                        #[cfg(target_os = "windows")]
-                        let _ = std::process::Command::new("cmd")
-                            .args(["/C", "start", "", &viewer_path])
-                            .spawn();
-                        #[cfg(not(target_os = "windows"))]
-                        let _ = std::process::Command::new("xdg-open").arg(&viewer_path).spawn();
+                        match write_bundled_viewer() {
+                            Ok(viewer_path) => {
+                                let viewer_path = viewer_path.to_string_lossy().to_string();
+                                #[cfg(target_os = "windows")]
+                                let _ = std::process::Command::new("cmd")
+                                    .args(["/C", "start", "", &viewer_path])
+                                    .spawn();
+                                #[cfg(target_os = "macos")]
+                                let _ = std::process::Command::new("open").arg(&viewer_path).spawn();
+                                #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+                                let _ = std::process::Command::new("xdg-open").arg(&viewer_path).spawn();
+                            }
+                            Err(err) => {
+                                self.status_message = format!("viewer not written: {err}");
+                            }
+                        }
                     }
 
                     if ui.button("🔄 Reset Camera").clicked() {
@@ -1933,6 +1969,16 @@ impl eframe::App for RobotCraftGui {
     }
 }
 
+/// The browser viewer ships inside the binary, so no repo checkout or install path is needed.
+const BUNDLED_VIEWER_HTML: &str = include_str!("../../../web/three_viewer.html");
+
+/// Write the bundled viewer to the temp dir and return its path.
+fn write_bundled_viewer() -> std::io::Result<std::path::PathBuf> {
+    let path = std::env::temp_dir().join("robotcraft-three-viewer.html");
+    std::fs::write(&path, BUNDLED_VIEWER_HTML)?;
+    Ok(path)
+}
+
 pub(crate) fn build_profile() -> &'static str {
     if cfg!(debug_assertions) {
         "debug"
@@ -2009,6 +2055,20 @@ mod tests {
         app.trigger_estop();
         assert_eq!(app.linear_x, 0.0);
         assert_eq!(app.angular_z, 0.0);
+    }
+
+    #[test]
+    fn bundled_viewer_is_written_to_temp() {
+        assert!(BUNDLED_VIEWER_HTML.contains("<html"));
+        let written = write_bundled_viewer();
+        assert!(written.is_ok());
+        if let Ok(path) = written {
+            assert!(path.starts_with(std::env::temp_dir()));
+            assert_eq!(
+                std::fs::read_to_string(&path).ok().as_deref(),
+                Some(BUNDLED_VIEWER_HTML)
+            );
+        }
     }
 
     #[test]

@@ -10,7 +10,7 @@ RobotCraft provides two complementary kinematics subsystems in `robotcraft-core`
 ## 1. URDF Link Posing (`urdf_pose`)
 
 - **Tool:** `urdf_pose` (CLI: `robotcraft-cli urdf [--path <file>]`)
-- **Default model:** `D:\Dev\repos\norirobotics-mcp\models\nori_description\urdf\nori.expanded.urdf`, overridable via `ROBOTCRAFT_NORI_URDF`.
+- **Default model:** none built in. With no `--path`, RobotCraft loads `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (set it in the studio with File > Open URDF...). The Nori A3 file is `models/nori_description/urdf/nori.expanded.urdf` in the norirobotics-mcp repo. With neither set, `urdf_pose` returns `not_configured: true`.
 - **Joint handling:**
   - Keeps `revolute`, `continuous`, and `prismatic` joints; walks the kinematic tree from `base_footprint` / `base_link` (guard limit: 512 nodes).
   - Joint values passed in `joints: [{ "name": "...", "angle": <rad> }]` are clamped to `[lower, upper]` (or `[-pi, pi]` for `continuous` / unbounded joints).
