@@ -274,3 +274,20 @@ database file `robotcraft.db` in the platform data dir; in-memory in tests. CLI 
 No code change. Routes are from a static grep, not from running each server. Isaac Sim, Gazebo
 inside WSL and the Bumi/Nori SDKs were not checked. The 2026-11-04 ROBOTCRAFT_SPEC in mcd was
 read for ideas only; its in-HAL transports are not part of this plan.
+
+## 7. Progress
+
+### Phase 1 (done by claude 2026-12-07, exit not yet ticked by a second agent)
+
+| Exit criterion | Evidence |
+|---|---|
+| CI green on both OSes | run 47815541579 on `0bf68cc`: windows-latest and ubuntu-latest success |
+| Test count from output | `cargo test --workspace`: 47 passed, 0 failed, 1 ignored (Nori file test, passes with `ROBOTCRAFT_NORI_URDF` set) |
+| No drive paths, no em dash | `no_machine_paths.rs` guards both; one em dash remains inside the compiled `robotcraft-brochure.pdf` |
+| Fresh clone builds alone | clone into `C:\temp`, `cargo test --workspace` with its own target dir: 47 passed |
+
+Also found and fixed on the way: e-stop claimed `motors_disabled: true` regardless of the
+peer's answer; MCP answered notifications with an error; a UTF-8 BOM from PowerShell 5.1 pipes
+silently dropped the `initialize` request.
+
+Not done: the v0.4.0 pre-release is not published yet.
