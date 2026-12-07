@@ -72,6 +72,16 @@ enum Commands {
     Peer { id: String },
     /// GET one of a peer's whitelisted read paths (see `peer <id>` for the names)
     PeerGet { id: String, read: String },
+    /// Boomy hardware-in-the-loop check you run and watch: needs live telemetry and typing
+    /// BOOMY; drives forward slowly for a moment, stops, prints telemetry before and after.
+    HilBoomy {
+        /// m/s, clamped to 0.05..0.15
+        #[arg(long, default_value_t = 0.1)]
+        speed: f32,
+        /// seconds, clamped to 0.3..2.0
+        #[arg(long, default_value_t = 1.0)]
+        seconds: f32,
+    },
     /// Run the Saschibot MJCF in mujoco-mcp, return the base pose, stop the job. Needs --confirm.
     SimStep {
         #[arg(long, default_value_t = 1.0)]
@@ -258,6 +268,10 @@ fn main() {
             let res = rt.block_on(dispatch(Command::PeerGet { id, read }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
+        Some(Commands::HilBoomy { speed, seconds }) => {
+            let code = run_hil_boomy(&rt, &store, speed, seconds);
+            std::process::exit(code);
+        }
         Some(Commands::SimStep { seconds, confirm }) => {
             let res = rt.block_on(dispatch(Command::SimStep { seconds, confirm }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
@@ -407,6 +421,138 @@ fn main() {
             println!("Use --help to view available commands or --mcp to start JSON-RPC server.");
         }
     }
+}
+
+/// Interactive Boomy check. Exit 0 = drove and stopped; 2 = refused before moving;
+/// 3 = a step failed (stop and e-stop were sent).
+fn run_hil_boomy(rt: &Runtime, store: &DatabaseStore, speed: f32, seconds: f32) -> i32 {
+    use robotcraft_core::hil;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    let speed = hil::clamp_speed(speed);
+    let seconds = hil::clamp_seconds(seconds);
+    let telemetry = |rt: &Runtime| {
+        rt.block_on(dispatch(
+            Command::GetTelemetry {
+                robot_id: "boomy".to_string(),
+            },
+            store,
+        ))
+    };
+    let stop = |rt: &Runtime| {
+        rt.block_on(dispatch(
+            Command::TeleopTwist {
+                linear_x: 0.0,
+                linear_y: 0.0,
+                angular_z: 0.0,
+                robot_id: "boomy".to_string(),
+                confirm: false,
+            },
+            store,
+        ))
+    };
+    let estop = |rt: &Runtime, why: &str| {
+        rt.block_on(dispatch(
+            Command::EmergencyStop {
+                reason: format!("hil-boomy: {why}"),
+            },
+            store,
+        ))
+    };
+
+    eprintln!("Boomy HIL check: forward {speed:.2} m/s for {seconds:.1} s, then stop.");
+    eprintln!(
+        "Clear about {:.2} m in front of the robot. Ctrl+C stops it.",
+        speed * seconds + 0.1
+    );
+    let before = telemetry(rt);
+    if let Err(why) = hil::preflight(&before) {
+        eprintln!("Refused, nothing was sent: {why}");
+        return 2;
+    }
+
+    eprint!(
+        "Type {} to drive (anything else aborts): ",
+        hil::CONFIRM_WORD
+    );
+    let mut typed = String::new();
+    if std::io::stdin().read_line(&mut typed).is_err() || !hil::confirmed(&typed) {
+        eprintln!("Aborted, nothing was sent.");
+        return 2;
+    }
+
+    let interrupted = Arc::new(AtomicBool::new(false));
+    {
+        let flag = Arc::clone(&interrupted);
+        let _ = ctrlc::set_handler(move || flag.store(true, Ordering::SeqCst));
+    }
+
+    let go = rt.block_on(dispatch(
+        Command::TeleopTwist {
+            linear_x: speed,
+            linear_y: 0.0,
+            angular_z: 0.0,
+            robot_id: "boomy".to_string(),
+            confirm: true,
+        },
+        store,
+    ));
+    if go["success"] != json!(true) {
+        let stopped = stop(rt);
+        let e = estop(rt, "move command failed");
+        eprintln!("Move failed; stop and e-stop sent.");
+        println!(
+            "{}",
+            serde_json::to_string_pretty(
+                &json!({ "success": false, "move": go, "stop": stopped, "estop": e })
+            )
+            .unwrap_or_default()
+        );
+        return 3;
+    }
+
+    let started = std::time::Instant::now();
+    while started.elapsed().as_secs_f32() < seconds && !interrupted.load(Ordering::SeqCst) {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let driven = started.elapsed().as_secs_f32();
+    let stopped = stop(rt);
+    let mut code = 0;
+    let mut estop_result = Value::Null;
+    if stopped["success"] != json!(true) || interrupted.load(Ordering::SeqCst) {
+        estop_result = estop(
+            rt,
+            if interrupted.load(Ordering::SeqCst) {
+                "operator Ctrl+C"
+            } else {
+                "stop not acknowledged"
+            },
+        );
+        if stopped["success"] != json!(true) {
+            code = 3;
+        }
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    let after = telemetry(rt);
+
+    eprintln!("{}", hil::render_table(&hil::compare(&before, &after)));
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&json!({
+            "success": code == 0,
+            "speed_mps": speed,
+            "driven_s": driven,
+            "interrupted": interrupted.load(Ordering::SeqCst),
+            "move": go,
+            "stop": stopped,
+            "estop": estop_result,
+            "telemetry_before": before,
+            "telemetry_after": after
+        }))
+        .unwrap_or_default()
+    );
+    code
 }
 
 fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
@@ -1012,6 +1158,20 @@ mod tests {
             .to_string();
         assert!(text.contains("confirm_required"), "{text}");
         assert!(!text.contains("\"dispatched\":true"), "{text}");
+    }
+
+    #[test]
+    fn hil_boomy_parses_with_safe_defaults() {
+        let cli = Cli::try_parse_from(["robotcraft-cli", "hil-boomy"]);
+        assert!(cli.is_ok());
+        if let Ok(Cli {
+            command: Some(Commands::HilBoomy { speed, seconds }),
+            ..
+        }) = cli
+        {
+            assert!(speed <= robotcraft_core::hil::MAX_SPEED_MPS);
+            assert!(seconds <= robotcraft_core::hil::MAX_SECONDS);
+        }
     }
 
     #[test]

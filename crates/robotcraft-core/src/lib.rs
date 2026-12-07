@@ -10,6 +10,7 @@
 
 pub mod audit;
 pub mod dojo2d;
+pub mod hil;
 pub mod i18n;
 pub mod keyframes;
 pub mod kinematics;
