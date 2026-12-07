@@ -9,6 +9,7 @@
 #![deny(clippy::todo)]
 
 mod dojo_ui;
+mod fleet_ui;
 mod help_ui;
 
 use databasecraft_store::DatabaseStore;
@@ -95,6 +96,7 @@ pub struct RobotCraftGui {
     pub dojo_goal_x: f32,
     pub dojo_goal_y: f32,
     pub dojo_lidar_rays: usize,
+    pub fleet: fleet_ui::FleetState,
 }
 
 impl RobotCraftGui {
@@ -162,6 +164,7 @@ impl RobotCraftGui {
             dojo_goal_x: 8.0,
             dojo_goal_y: 3.2,
             dojo_lidar_rays: 72,
+            fleet: fleet_ui::FleetState::default(),
         };
         app.fetch_telemetry();
         app.fetch_model();
@@ -1884,8 +1887,8 @@ impl eframe::App for RobotCraftGui {
                 }
             }
             ActiveWorkspace::FleetStatus => {
-                ui.heading("🌐 Multi-Robot Fleet Topologies");
-                ui.label("Manage heterogeneous fleets across quadrupeds, wheeled rovers, and articulated arms.");
+                fleet_ui::render(self, ui);
+                ui.add_space(10.0);
                 ui.separator();
                 ui.group(|ui| {
                     ui.colored_label(cyan, "isaac-mcp :11049");
@@ -1908,13 +1911,13 @@ impl eframe::App for RobotCraftGui {
                 ui.add_space(6.0);
 
                 let robots = [
-                    ("saschibot", "Saschibot Mobile Service Bot P6", "Mobile Bimanual", "14-DOF", "Micro-ROS / STS3215"),
-                    ("nori_a3", "NoriRobotics A3 Mobile Manipulator", "Wheeled Arm", "16-DOF", "ROS2 DDS / Feetech"),
-                    ("noetix_bumi", "Noetix Bumi Humanoid", "Biped Humanoid", "21-DOF", "rosbridge / Jetson Orin"),
-                    ("loona_petbot", "KEYi Tech Loona Petbot (KY004)", "Expressive Petbot", "6-DOF", "loona-mcp :11069 (mTLS :9676 / Binary :13579)"),
-                    ("unitree_go2", "Unitree Go2 Pro", "Quadruped", "12-DOF", "UDP / CycloneDDS"),
-                    ("yahboom_rover", "Yahboom ROSMASTER X3", "Rover", "4-DOF", "yahboom-mcp :10892 / Serial UART"),
-                    ("craftarm_6dof", "CraftArm Industrial Manipulator", "Arm", "6-DOF", "CAN Bus / Micro-ROS"),
+                    ("saschibot", "Saschibot Mobile Service Bot P6", "Mobile Bimanual", "14-DOF", "studio fixture, hardware in design"),
+                    ("nori_a3", "NoriRobotics A3 Mobile Manipulator", "Wheeled Arm", "16-DOF", "studio fixture, no hardware yet (norirobotics-mcp)"),
+                    ("noetix_bumi", "Noetix Bumi Humanoid", "Biped Humanoid", "21-DOF", "studio fixture, no hardware yet (bumi-mcp)"),
+                    ("loona_petbot", "KEYi Tech Loona Petbot (KY004)", "Expressive Petbot", "6-DOF", "loona-mcp :11069"),
+                    ("unitree_go2", "Unitree Go2 Pro", "Quadruped", "12-DOF", "studio fixture; unitree-mcp is sim only"),
+                    ("yahboom_rover", "Yahboom Raspbot (Boomy)", "Rover", "4-DOF", "yahboom-mcp :10892"),
+                    ("craftarm_6dof", "CraftArm Industrial Manipulator", "Arm", "6-DOF", "studio fixture, no hardware"),
                 ];
 
                 for (id, name, cat, dof, proto) in robots {
@@ -1928,7 +1931,7 @@ impl eframe::App for RobotCraftGui {
                             }
                             ui.label(format!("• {cat} • {dof} • {proto}"));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.selectable_label(is_sel, if is_sel { "Selected" } else { "Connect" }).clicked() {
+                                if ui.selectable_label(is_sel, if is_sel { "Selected" } else { "Select" }).clicked() {
                                     self.selected_robot = id.to_string();
                                     self.fetch_telemetry();
                                 }
@@ -2025,10 +2028,12 @@ fn main() -> eframe::Result<()> {
         std::process::exit(1);
     }));
 
-    let store = Arc::new(DatabaseStore::open_in_memory().unwrap_or_else(|e| {
-        eprintln!("Failed to open in-memory store: {e}");
-        std::process::exit(1);
-    }));
+    robotcraft_core::audit::set_surface("studio");
+    let (store, store_warning) = robotcraft_core::audit::open_store();
+    let store = Arc::new(store);
+    if let Some(warning) = &store_warning {
+        eprintln!("[robotcraft] audit log kept in memory only: {warning}");
+    }
 
     // Headless smoke test
     if args.contains(&"--smoke".to_string()) {
@@ -2048,7 +2053,13 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "RobotCraft Studio",
         native_options,
-        Box::new(|_cc| Ok(Box::new(RobotCraftGui::new(store, rt)))),
+        Box::new(move |_cc| {
+            let mut gui = RobotCraftGui::new(store, rt);
+            if let Some(warning) = store_warning {
+                gui.status_message = format!("Audit log kept in memory only: {warning}");
+            }
+            Ok(Box::new(gui))
+        }),
     )
 }
 
