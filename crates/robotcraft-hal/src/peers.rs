@@ -125,12 +125,22 @@ pub fn get_json(url: &str) -> Result<Value, String> {
     response_json(agent().get(url).call())
 }
 
-pub fn post_json(url: &str, body: &Value, confirm: bool) -> Result<Value, String> {
+/// POST a JSON body. Extra headers are per peer; nothing is added implicitly.
+pub fn post_json(url: &str, body: &Value, headers: &[(&str, &str)]) -> Result<Value, String> {
     let mut req = agent().post(url);
-    if confirm {
-        req = req.set("X-VLA-Confirm", "1");
+    for (name, value) in headers {
+        req = req.set(name, value);
     }
     response_json(req.send_json(body))
+}
+
+/// Headers for a vla-mcp control call. Only a confirmed call carries `X-VLA-Confirm`.
+pub fn vla_headers(confirm: bool) -> &'static [(&'static str, &'static str)] {
+    if confirm {
+        &[("X-VLA-Confirm", "1")]
+    } else {
+        &[]
+    }
 }
 
 pub fn post_empty(url: &str) -> Result<Value, String> {
@@ -224,7 +234,7 @@ pub fn yahboom_tool(operation: &str, param1: Option<&str>) -> Result<Value, Stri
         "operation": operation,
         "param1": param1,
     });
-    post_json(&format!("{base}/api/v1/control/tool"), &body, false)
+    post_json(&format!("{base}/api/v1/control/tool"), &body, &[])
 }
 
 pub fn loona_status() -> Result<Value, String> {
@@ -240,7 +250,7 @@ pub fn open_drone_health() -> Result<Value, String> {
 pub fn loona_tool_call(tool: &str, arguments: &Value) -> Result<Value, String> {
     let base = loona_base().ok_or_else(|| "loona-mcp disabled".to_string())?;
     let body = json!({ "arguments": arguments });
-    post_json(&format!("{base}/api/tools/{tool}/call"), &body, false)
+    post_json(&format!("{base}/api/tools/{tool}/call"), &body, &[])
 }
 
 pub fn vla_status() -> Result<Value, String> {
@@ -280,7 +290,7 @@ pub fn isaac_start(scene_name: &str) -> Result<Value, String> {
     post_json(
         &format!("{base}/api/jobs/start"),
         &json!({ "scene_name": scene_name, "headless": true }),
-        false,
+        &[],
     )
 }
 
@@ -288,7 +298,11 @@ pub fn isaac_start(scene_name: &str) -> Result<Value, String> {
 /// `download` is the only op that sends `X-VLA-Confirm: 1`, and only when `confirm` is set.
 pub fn vla_control(tool: &str, body: &Value, confirm: bool) -> Result<Value, String> {
     let base = vla_base().ok_or_else(|| "vla-mcp disabled".to_string())?;
-    post_json(&format!("{base}/api/v1/control/{tool}"), body, confirm)
+    post_json(
+        &format!("{base}/api/v1/control/{tool}"),
+        body,
+        vla_headers(confirm),
+    )
 }
 
 /// Compact model rows from `GET /api/v1/status` (`weights.models`).
@@ -338,6 +352,43 @@ mod tests {
             normalize_base(Some("http://127.0.0.1:10892/"), DEFAULT_YAHBOOM_URL).as_deref(),
             Some("http://127.0.0.1:10892")
         );
+    }
+
+    #[test]
+    fn only_a_confirmed_vla_call_carries_the_confirm_header() {
+        assert!(vla_headers(false).is_empty());
+        assert_eq!(vla_headers(true), &[("X-VLA-Confirm", "1")]);
+    }
+
+    #[test]
+    fn normalize_base_trims_and_keeps_paths() {
+        assert_eq!(
+            normalize_base(Some("  http://host:1/  "), DEFAULT_VLA_URL).as_deref(),
+            Some("http://host:1")
+        );
+        assert_eq!(normalize_base(Some("OFF"), DEFAULT_VLA_URL), None);
+        assert_eq!(normalize_base(Some("   "), DEFAULT_VLA_URL), None);
+    }
+
+    #[test]
+    fn robot_id_aliases_do_not_overlap() {
+        for id in ["boomy", "raspbot", "rosmaster"] {
+            assert!(is_yahboom_id(id) && !is_loona_id(id) && !is_open_drone_id(id));
+        }
+        for id in ["loona", "ky004", "petbot"] {
+            assert!(is_loona_id(id) && !is_yahboom_id(id) && !is_open_drone_id(id));
+        }
+        for id in ["tello", "open_drone", "ryze_tello"] {
+            assert!(is_open_drone_id(id) && !is_yahboom_id(id) && !is_loona_id(id));
+        }
+    }
+
+    #[test]
+    fn unreachable_peer_reports_unreachable() {
+        // Port 9 (discard) on loopback is closed on CI and dev machines.
+        let probe = probe_get("test-peer", "http://127.0.0.1:9", "/health");
+        assert_eq!(probe["reachable"], false);
+        assert!(probe["error"].is_string());
     }
 
     #[test]

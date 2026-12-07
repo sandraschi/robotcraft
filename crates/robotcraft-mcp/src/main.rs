@@ -377,7 +377,9 @@ fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
             Ok(l) => l,
             Err(_) => break,
         };
-        let trimmed = line.trim();
+        // PowerShell 5.1 pipes a UTF-8 BOM before the first line; without this the
+        // initialize request was dropped silently.
+        let trimmed = line.trim().trim_start_matches('\u{feff}');
         if trimmed.is_empty() {
             continue;
         }
@@ -387,435 +389,536 @@ fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
             Err(_) => continue,
         };
 
-        let id = req.get("id").cloned().unwrap_or(Value::Null);
-        let method = req.get("method").and_then(|m| m.as_str()).unwrap_or("");
-
-        let resp = match method {
-            "initialize" => json!({
-                "jsonrpc": "2.0",
-                "id": id,
-                "result": {
-                    "protocolVersion": "2026-07-28",
-                    "capabilities": { "tools": {}, "resources": {} },
-                    "serverInfo": { "name": "robotcraft-mcp", "version": APP_VERSION }
-                }
-            }),
-            "tools/list" => json!({
-                "jsonrpc": "2.0",
-                "id": id,
-                "result": {
-                    "tools": [
-                        { "name": "robot_status", "description": "Check RobotCraft status and active drivers", "inputSchema": { "type": "object", "properties": {} } },
-                        { "name": "robot_list", "description": "List supported robot hardware platforms", "inputSchema": { "type": "object", "properties": {} } },
-                        {
-                            "name": "robot_telemetry",
-                            "description": "Fetch real-time robot battery, motors, and velocity metrics",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": { "robot_id": { "type": "string" } },
-                                "required": ["robot_id"]
-                            }
-                        },
-                        {
-                            "name": "robot_teleop",
-                            "description": "Dispatch linear and angular twist velocities to robot base",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "linear_x": { "type": "number" },
-                                    "linear_y": { "type": "number" },
-                                    "angular_z": { "type": "number" },
-                                    "robot_id": { "type": "string", "description": "yahboom_rover routes to yahboom-mcp. Other ids stay simulated." },
-                                    "confirm": { "type": "boolean", "description": "Required before Yahboom motion is posted." }
-                                }
-                            }
-                        },
-                        {
-                            "name": "robot_estop",
-                            "description": "Activate emergency stop. Also posts yahboom-mcp /api/v1/stop_all when that server is enabled.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": { "reason": { "type": "string" } },
-                                "required": ["reason"]
-                            }
-                        },
-                        { "name": "robot_peers", "description": "Probe yahboom-mcp (:10892) and vla-mcp (:11024). Does not move hardware.", "inputSchema": { "type": "object", "properties": {} } },
-                        {
-                            "name": "yahboom_call",
-                            "description": "Call yahboom_tool on yahboom-mcp. Motion verbs require confirm=true.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "operation": { "type": "string" },
-                                    "param1": { "type": "string" },
-                                    "confirm": { "type": "boolean" }
-                                },
-                                "required": ["operation"]
-                            }
-                        },
-                        {
-                            "name": "loona_call",
-                            "description": "Call a whitelisted tool on loona-mcp (:11069). Active TX ops (send_binary_frame, mtls_request, shell, push) require confirm=true.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "tool": { "type": "string", "description": "loona_status, loona_probe, loona_protocol, loona_shell, or loona_hardware" },
-                                    "operation": { "type": "string" },
-                                    "host": { "type": "string" },
-                                    "payload_hex": { "type": "string" },
-                                    "confirm": { "type": "boolean" }
-                                },
-                                "required": ["tool"]
-                            }
-                        },
-                        { "name": "vla_snapshot", "description": "Read vla-mcp status, weight catalog, tool list, and fleet bridge.", "inputSchema": { "type": "object", "properties": {} } },
-                        {
-                            "name": "vla_call",
-                            "description": "Whitelisted vla-mcp control call. download requires confirm=true.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "tool": { "type": "string" },
-                                    "operation": { "type": "string" },
-                                    "task_hint": { "type": "string" },
-                                    "target": { "type": "string" },
-                                    "model_key": { "type": "string" },
-                                    "confirm": { "type": "boolean" }
-                                },
-                                "required": ["tool", "operation"]
-                            }
-                        },
-                        {
-                            "name": "urdf_pose",
-                            "description": "Pose links from a URDF file. Empty path loads the Nori expanded URDF. Does not move hardware.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "path": { "type": "string" },
-                                    "joints": { "type": "array", "items": { "type": "object" } }
-                                }
-                            }
-                        },
-                        { "name": "isaac_snapshot", "description": "Read isaac-mcp health and scenes. Does not start a simulation.", "inputSchema": { "type": "object", "properties": {} } },
-                        {
-                            "name": "isaac_start",
-                            "description": "POST isaac-mcp /api/jobs/start. Requires confirm=true.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "scene_name": { "type": "string" },
-                                    "confirm": { "type": "boolean" }
-                                },
-                                "required": ["scene_name"]
-                            }
-                        },
-                        {
-                            "name": "robotcraft_skill_read",
-                            "description": "Read a bundled RobotCraft skill (SKILL.md) by id or robotcraft://skills/ URI.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "id": {
-                                        "type": "string",
-                                        "description": "Skill id (e.g. 'robotcraft-workflow', 'robotcraft-urdf-kinematics', 'robotcraft-safety') or URI."
-                                    }
-                                },
-                                "required": ["id"]
-                            }
-                        },
-                        {
-                            "name": "floorplan_twin",
-                            "description": "Get the 2D Vienna Altbau Apartment Floorplan Digital Twin (walls, doorways, obstacles).",
-                            "inputSchema": { "type": "object", "properties": {} }
-                        },
-                        {
-                            "name": "simulate_lidar_scan",
-                            "description": "Cast 360-degree 2D LIDAR rays from (x, y, yaw_deg) against the apartment floorplan walls and furniture.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "x": { "type": "number", "description": "Robot X coordinate in meters (0..12)" },
-                                    "y": { "type": "number", "description": "Robot Y coordinate in meters (0..8)" },
-                                    "yaw_deg": { "type": "number", "description": "Heading in degrees" },
-                                    "rays": { "type": "integer", "description": "Number of LIDAR rays (8..360)" },
-                                    "max_range_m": { "type": "number", "description": "Max LIDAR range in meters" }
-                                }
-                            }
-                        },
-                        {
-                            "name": "plan_patrol_path",
-                            "description": "Occupancy-grid A* patrol path planner with robot footprint clearance.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "robot_id": { "type": "string" },
-                                    "start_x": { "type": "number" },
-                                    "start_y": { "type": "number" },
-                                    "goal_x": { "type": "number" },
-                                    "goal_y": { "type": "number" }
-                                }
-                            }
-                        },
-                        {
-                            "name": "check_doorway_clearance",
-                            "description": "Check all apartment doorways against a robot's physical footprint width.",
-                            "inputSchema": {
-                                "type": "object",
-                                "properties": {
-                                    "robot_id": { "type": "string" }
-                                }
-                            }
-                        }
-                    ]
-                }
-            }),
-            "tools/call" => {
-                let params = req.get("params").cloned().unwrap_or(Value::Null);
-                let tool_name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
-                let args = params.get("arguments").cloned().unwrap_or(json!({}));
-
-                let tool_res = match tool_name {
-                    "robot_status" => rt.block_on(dispatch(Command::Status, store)),
-                    "robot_list" => rt.block_on(dispatch(Command::ListRobots, store)),
-                    "robot_telemetry" => {
-                        let id = args["robot_id"]
-                            .as_str()
-                            .unwrap_or("unitree_go2")
-                            .to_string();
-                        rt.block_on(dispatch(Command::GetTelemetry { robot_id: id }, store))
-                    }
-                    "robot_teleop" => {
-                        let lx = args["linear_x"].as_f64().unwrap_or(0.0) as f32;
-                        let ly = args["linear_y"].as_f64().unwrap_or(0.0) as f32;
-                        let az = args["angular_z"].as_f64().unwrap_or(0.0) as f32;
-                        let robot_id = args["robot_id"].as_str().unwrap_or("studio").to_string();
-                        let confirm = args["confirm"].as_bool().unwrap_or(false);
-                        rt.block_on(dispatch(
-                            Command::TeleopTwist {
-                                linear_x: lx,
-                                linear_y: ly,
-                                angular_z: az,
-                                robot_id,
-                                confirm,
-                            },
-                            store,
-                        ))
-                    }
-                    "robot_estop" => {
-                        let r = args["reason"]
-                            .as_str()
-                            .unwrap_or("MCP emergency stop")
-                            .to_string();
-                        rt.block_on(dispatch(Command::EmergencyStop { reason: r }, store))
-                    }
-                    "robot_peers" => rt.block_on(dispatch(Command::ProbePeers, store)),
-                    "yahboom_call" => {
-                        let operation = args["operation"]
-                            .as_str()
-                            .unwrap_or("health_check")
-                            .to_string();
-                        let param1 = args["param1"].as_str().map(str::to_string);
-                        let confirm = args["confirm"].as_bool().unwrap_or(false);
-                        rt.block_on(dispatch(
-                            Command::YahboomCall {
-                                operation,
-                                param1,
-                                confirm,
-                            },
-                            store,
-                        ))
-                    }
-                    "loona_call" => {
-                        let tool = args["tool"].as_str().unwrap_or("loona_status").to_string();
-                        let operation = args["operation"].as_str().unwrap_or("").to_string();
-                        let host = args["host"].as_str().map(str::to_string);
-                        let payload_hex = args["payload_hex"].as_str().map(str::to_string);
-                        let confirm = args["confirm"].as_bool().unwrap_or(false);
-                        rt.block_on(dispatch(
-                            Command::LoonaCall {
-                                tool,
-                                operation,
-                                host,
-                                payload_hex,
-                                confirm,
-                            },
-                            store,
-                        ))
-                    }
-                    "vla_snapshot" => rt.block_on(dispatch(Command::VlaSnapshot, store)),
-                    "urdf_pose" => {
-                        let path = args["path"].as_str().unwrap_or("").to_string();
-                        let joints = args["joints"]
-                            .as_array()
-                            .map(|rows| {
-                                rows.iter()
-                                    .filter_map(|row| {
-                                        let name = row.get("name")?.as_str()?.to_string();
-                                        let angle = row.get("angle")?.as_f64()? as f32;
-                                        Some((name, angle))
-                                    })
-                                    .collect::<Vec<_>>()
-                            })
-                            .unwrap_or_default();
-                        rt.block_on(dispatch(Command::UrdfPose { path, joints }, store))
-                    }
-                    "isaac_snapshot" => rt.block_on(dispatch(Command::IsaacSnapshot, store)),
-                    "isaac_start" => {
-                        let scene_name = args["scene_name"].as_str().unwrap_or("").to_string();
-                        let confirm = args["confirm"].as_bool().unwrap_or(false);
-                        rt.block_on(dispatch(
-                            Command::IsaacStart {
-                                scene_name,
-                                confirm,
-                            },
-                            store,
-                        ))
-                    }
-                    "vla_call" => {
-                        let tool = args["tool"].as_str().unwrap_or("").to_string();
-                        let operation = args["operation"].as_str().unwrap_or("").to_string();
-                        let task_hint = args["task_hint"].as_str().map(str::to_string);
-                        let target = args["target"].as_str().map(str::to_string);
-                        let model_key = args["model_key"].as_str().map(str::to_string);
-                        let confirm = args["confirm"].as_bool().unwrap_or(false);
-                        rt.block_on(dispatch(
-                            Command::VlaCall {
-                                tool,
-                                operation,
-                                task_hint,
-                                target,
-                                model_key,
-                                confirm,
-                            },
-                            store,
-                        ))
-                    }
-                    "robotcraft_skill_read" => {
-                        let key = args["id"].as_str().unwrap_or("");
-                        match get_skill(key) {
-                            Some(skill) => json!({
-                                "success": true,
-                                "id": skill.id,
-                                "title": skill.title,
-                                "uri": skill.uri,
-                                "content": skill.content
-                            }),
-                            None => {
-                                let available: Vec<&str> =
-                                    bundled_skills().iter().map(|s| s.id).collect();
-                                json!({
-                                    "success": false,
-                                    "error": format!("Unknown skill '{key}'"),
-                                    "available": available
-                                })
-                            }
-                        }
-                    }
-                    "floorplan_twin" => rt.block_on(dispatch(Command::FloorplanTwin, store)),
-                    "simulate_lidar_scan" => {
-                        let x = args["x"].as_f64().unwrap_or(2.5) as f32;
-                        let y = args["y"].as_f64().unwrap_or(3.7) as f32;
-                        let yaw_deg = args["yaw_deg"].as_f64().unwrap_or(0.0) as f32;
-                        let rays = args["rays"].as_u64().unwrap_or(72) as usize;
-                        let max_range_m = args["max_range_m"].as_f64().unwrap_or(10.0) as f32;
-                        rt.block_on(dispatch(
-                            Command::SimulateLidarScan {
-                                x,
-                                y,
-                                yaw_deg,
-                                rays,
-                                max_range_m,
-                            },
-                            store,
-                        ))
-                    }
-                    "plan_patrol_path" => {
-                        let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
-                        let start_x = args["start_x"].as_f64().unwrap_or(1.5) as f32;
-                        let start_y = args["start_y"].as_f64().unwrap_or(3.7) as f32;
-                        let goal_x = args["goal_x"].as_f64().unwrap_or(8.0) as f32;
-                        let goal_y = args["goal_y"].as_f64().unwrap_or(3.2) as f32;
-                        rt.block_on(dispatch(
-                            Command::PlanPatrolPath {
-                                robot_id,
-                                start_x,
-                                start_y,
-                                goal_x,
-                                goal_y,
-                            },
-                            store,
-                        ))
-                    }
-                    "check_doorway_clearance" => {
-                        let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
-                        rt.block_on(dispatch(Command::CheckDoorwayClearance { robot_id }, store))
-                    }
-                    unknown => {
-                        json!({ "success": false, "error": format!("Unknown tool '{unknown}'") })
-                    }
-                };
-
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "result": { "content": [{ "type": "text", "text": tool_res.to_string() }] }
-                })
-            }
-            "resources/list" => {
-                let resources: Vec<Value> = bundled_skills()
-                    .iter()
-                    .map(|skill| {
-                        json!({
-                            "uri": skill.uri,
-                            "name": skill.title,
-                            "description": skill.summary,
-                            "mimeType": "text/markdown"
-                        })
-                    })
-                    .collect();
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "result": { "resources": resources }
-                })
-            }
-            "resources/read" => {
-                let uri = req
-                    .pointer("/params/uri")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("");
-                match get_skill(uri) {
-                    Some(skill) => json!({
-                        "jsonrpc": "2.0",
-                        "id": id,
-                        "result": {
-                            "contents": [{
-                                "uri": skill.uri,
-                                "mimeType": "text/markdown",
-                                "text": skill.content
-                            }]
-                        }
-                    }),
-                    None => json!({
-                        "jsonrpc": "2.0",
-                        "id": id,
-                        "error": { "code": -32602, "message": format!("Unknown resource URI '{uri}'") }
-                    }),
-                }
-            }
-            _ => {
-                json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": "Method not found" } })
-            }
-        };
-
-        let _ = writeln!(stdout, "{resp}");
-        let _ = stdout.flush();
+        if let Some(resp) = handle_request(rt, store, &req) {
+            let _ = writeln!(stdout, "{resp}");
+            let _ = stdout.flush();
+        }
     }
+}
+
+/// One JSON-RPC message in, at most one response out. Notifications (no `id`) get none.
+fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Value> {
+    let id = req.get("id").cloned()?;
+    let method = req.get("method").and_then(|m| m.as_str()).unwrap_or("");
+
+    let resp = match method {
+        "initialize" => json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {
+                "protocolVersion": "2026-07-28",
+                "capabilities": { "tools": {}, "resources": {} },
+                "serverInfo": { "name": "robotcraft-mcp", "version": APP_VERSION }
+            }
+        }),
+        "tools/list" => json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {
+                "tools": [
+                    { "name": "robot_status", "description": "Check RobotCraft status and active drivers", "inputSchema": { "type": "object", "properties": {} } },
+                    { "name": "robot_list", "description": "List supported robot hardware platforms", "inputSchema": { "type": "object", "properties": {} } },
+                    {
+                        "name": "robot_telemetry",
+                        "description": "Fetch real-time robot battery, motors, and velocity metrics",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": { "robot_id": { "type": "string" } },
+                            "required": ["robot_id"]
+                        }
+                    },
+                    {
+                        "name": "robot_teleop",
+                        "description": "Dispatch linear and angular twist velocities to robot base",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "linear_x": { "type": "number" },
+                                "linear_y": { "type": "number" },
+                                "angular_z": { "type": "number" },
+                                "robot_id": { "type": "string", "description": "yahboom_rover routes to yahboom-mcp. Other ids stay simulated." },
+                                "confirm": { "type": "boolean", "description": "Required before Yahboom motion is posted." }
+                            }
+                        }
+                    },
+                    {
+                        "name": "robot_estop",
+                        "description": "Activate emergency stop. Also posts yahboom-mcp /api/v1/stop_all when that server is enabled.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": { "reason": { "type": "string" } },
+                            "required": ["reason"]
+                        }
+                    },
+                    { "name": "robot_peers", "description": "Probe yahboom-mcp (:10892) and vla-mcp (:11024). Does not move hardware.", "inputSchema": { "type": "object", "properties": {} } },
+                    {
+                        "name": "yahboom_call",
+                        "description": "Call yahboom_tool on yahboom-mcp. Motion verbs require confirm=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "operation": { "type": "string" },
+                                "param1": { "type": "string" },
+                                "confirm": { "type": "boolean" }
+                            },
+                            "required": ["operation"]
+                        }
+                    },
+                    {
+                        "name": "loona_call",
+                        "description": "Call a whitelisted tool on loona-mcp (:11069). Active TX ops (send_binary_frame, mtls_request, shell, push) require confirm=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "tool": { "type": "string", "description": "loona_status, loona_probe, loona_protocol, loona_shell, or loona_hardware" },
+                                "operation": { "type": "string" },
+                                "host": { "type": "string" },
+                                "payload_hex": { "type": "string" },
+                                "confirm": { "type": "boolean" }
+                            },
+                            "required": ["tool"]
+                        }
+                    },
+                    { "name": "vla_snapshot", "description": "Read vla-mcp status, weight catalog, tool list, and fleet bridge.", "inputSchema": { "type": "object", "properties": {} } },
+                    {
+                        "name": "vla_call",
+                        "description": "Whitelisted vla-mcp control call. download requires confirm=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "tool": { "type": "string" },
+                                "operation": { "type": "string" },
+                                "task_hint": { "type": "string" },
+                                "target": { "type": "string" },
+                                "model_key": { "type": "string" },
+                                "confirm": { "type": "boolean" }
+                            },
+                            "required": ["tool", "operation"]
+                        }
+                    },
+                    {
+                        "name": "urdf_pose",
+                        "description": "Pose links from a URDF file. Empty path loads the Nori expanded URDF. Does not move hardware.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": { "type": "string" },
+                                "joints": { "type": "array", "items": { "type": "object" } }
+                            }
+                        }
+                    },
+                    { "name": "isaac_snapshot", "description": "Read isaac-mcp health and scenes. Does not start a simulation.", "inputSchema": { "type": "object", "properties": {} } },
+                    {
+                        "name": "isaac_start",
+                        "description": "POST isaac-mcp /api/jobs/start. Requires confirm=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "scene_name": { "type": "string" },
+                                "confirm": { "type": "boolean" }
+                            },
+                            "required": ["scene_name"]
+                        }
+                    },
+                    {
+                        "name": "robotcraft_skill_read",
+                        "description": "Read a bundled RobotCraft skill (SKILL.md) by id or robotcraft://skills/ URI.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "Skill id (e.g. 'robotcraft-workflow', 'robotcraft-urdf-kinematics', 'robotcraft-safety') or URI."
+                                }
+                            },
+                            "required": ["id"]
+                        }
+                    },
+                    {
+                        "name": "floorplan_twin",
+                        "description": "Get the 2D Vienna Altbau Apartment Floorplan Digital Twin (walls, doorways, obstacles).",
+                        "inputSchema": { "type": "object", "properties": {} }
+                    },
+                    {
+                        "name": "simulate_lidar_scan",
+                        "description": "Cast 360-degree 2D LIDAR rays from (x, y, yaw_deg) against the apartment floorplan walls and furniture.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "x": { "type": "number", "description": "Robot X coordinate in meters (0..12)" },
+                                "y": { "type": "number", "description": "Robot Y coordinate in meters (0..8)" },
+                                "yaw_deg": { "type": "number", "description": "Heading in degrees" },
+                                "rays": { "type": "integer", "description": "Number of LIDAR rays (8..360)" },
+                                "max_range_m": { "type": "number", "description": "Max LIDAR range in meters" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "plan_patrol_path",
+                        "description": "Occupancy-grid A* patrol path planner with robot footprint clearance.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "robot_id": { "type": "string" },
+                                "start_x": { "type": "number" },
+                                "start_y": { "type": "number" },
+                                "goal_x": { "type": "number" },
+                                "goal_y": { "type": "number" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "check_doorway_clearance",
+                        "description": "Check all apartment doorways against a robot's physical footprint width.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "robot_id": { "type": "string" }
+                            }
+                        }
+                    }
+                ]
+            }
+        }),
+        "tools/call" => {
+            let params = req.get("params").cloned().unwrap_or(Value::Null);
+            let tool_name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
+            let args = params.get("arguments").cloned().unwrap_or(json!({}));
+
+            let tool_res = match tool_name {
+                "robot_status" => rt.block_on(dispatch(Command::Status, store)),
+                "robot_list" => rt.block_on(dispatch(Command::ListRobots, store)),
+                "robot_telemetry" => {
+                    let id = args["robot_id"]
+                        .as_str()
+                        .unwrap_or("unitree_go2")
+                        .to_string();
+                    rt.block_on(dispatch(Command::GetTelemetry { robot_id: id }, store))
+                }
+                "robot_teleop" => {
+                    let lx = args["linear_x"].as_f64().unwrap_or(0.0) as f32;
+                    let ly = args["linear_y"].as_f64().unwrap_or(0.0) as f32;
+                    let az = args["angular_z"].as_f64().unwrap_or(0.0) as f32;
+                    let robot_id = args["robot_id"].as_str().unwrap_or("studio").to_string();
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::TeleopTwist {
+                            linear_x: lx,
+                            linear_y: ly,
+                            angular_z: az,
+                            robot_id,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
+                "robot_estop" => {
+                    let r = args["reason"]
+                        .as_str()
+                        .unwrap_or("MCP emergency stop")
+                        .to_string();
+                    rt.block_on(dispatch(Command::EmergencyStop { reason: r }, store))
+                }
+                "robot_peers" => rt.block_on(dispatch(Command::ProbePeers, store)),
+                "yahboom_call" => {
+                    let operation = args["operation"]
+                        .as_str()
+                        .unwrap_or("health_check")
+                        .to_string();
+                    let param1 = args["param1"].as_str().map(str::to_string);
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::YahboomCall {
+                            operation,
+                            param1,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
+                "loona_call" => {
+                    let tool = args["tool"].as_str().unwrap_or("loona_status").to_string();
+                    let operation = args["operation"].as_str().unwrap_or("").to_string();
+                    let host = args["host"].as_str().map(str::to_string);
+                    let payload_hex = args["payload_hex"].as_str().map(str::to_string);
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::LoonaCall {
+                            tool,
+                            operation,
+                            host,
+                            payload_hex,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
+                "vla_snapshot" => rt.block_on(dispatch(Command::VlaSnapshot, store)),
+                "urdf_pose" => {
+                    let path = args["path"].as_str().unwrap_or("").to_string();
+                    let joints = args["joints"]
+                        .as_array()
+                        .map(|rows| {
+                            rows.iter()
+                                .filter_map(|row| {
+                                    let name = row.get("name")?.as_str()?.to_string();
+                                    let angle = row.get("angle")?.as_f64()? as f32;
+                                    Some((name, angle))
+                                })
+                                .collect::<Vec<_>>()
+                        })
+                        .unwrap_or_default();
+                    rt.block_on(dispatch(Command::UrdfPose { path, joints }, store))
+                }
+                "isaac_snapshot" => rt.block_on(dispatch(Command::IsaacSnapshot, store)),
+                "isaac_start" => {
+                    let scene_name = args["scene_name"].as_str().unwrap_or("").to_string();
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::IsaacStart {
+                            scene_name,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
+                "vla_call" => {
+                    let tool = args["tool"].as_str().unwrap_or("").to_string();
+                    let operation = args["operation"].as_str().unwrap_or("").to_string();
+                    let task_hint = args["task_hint"].as_str().map(str::to_string);
+                    let target = args["target"].as_str().map(str::to_string);
+                    let model_key = args["model_key"].as_str().map(str::to_string);
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::VlaCall {
+                            tool,
+                            operation,
+                            task_hint,
+                            target,
+                            model_key,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
+                "robotcraft_skill_read" => {
+                    let key = args["id"].as_str().unwrap_or("");
+                    match get_skill(key) {
+                        Some(skill) => json!({
+                            "success": true,
+                            "id": skill.id,
+                            "title": skill.title,
+                            "uri": skill.uri,
+                            "content": skill.content
+                        }),
+                        None => {
+                            let available: Vec<&str> =
+                                bundled_skills().iter().map(|s| s.id).collect();
+                            json!({
+                                "success": false,
+                                "error": format!("Unknown skill '{key}'"),
+                                "available": available
+                            })
+                        }
+                    }
+                }
+                "floorplan_twin" => rt.block_on(dispatch(Command::FloorplanTwin, store)),
+                "simulate_lidar_scan" => {
+                    let x = args["x"].as_f64().unwrap_or(2.5) as f32;
+                    let y = args["y"].as_f64().unwrap_or(3.7) as f32;
+                    let yaw_deg = args["yaw_deg"].as_f64().unwrap_or(0.0) as f32;
+                    let rays = args["rays"].as_u64().unwrap_or(72) as usize;
+                    let max_range_m = args["max_range_m"].as_f64().unwrap_or(10.0) as f32;
+                    rt.block_on(dispatch(
+                        Command::SimulateLidarScan {
+                            x,
+                            y,
+                            yaw_deg,
+                            rays,
+                            max_range_m,
+                        },
+                        store,
+                    ))
+                }
+                "plan_patrol_path" => {
+                    let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
+                    let start_x = args["start_x"].as_f64().unwrap_or(1.5) as f32;
+                    let start_y = args["start_y"].as_f64().unwrap_or(3.7) as f32;
+                    let goal_x = args["goal_x"].as_f64().unwrap_or(8.0) as f32;
+                    let goal_y = args["goal_y"].as_f64().unwrap_or(3.2) as f32;
+                    rt.block_on(dispatch(
+                        Command::PlanPatrolPath {
+                            robot_id,
+                            start_x,
+                            start_y,
+                            goal_x,
+                            goal_y,
+                        },
+                        store,
+                    ))
+                }
+                "check_doorway_clearance" => {
+                    let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
+                    rt.block_on(dispatch(Command::CheckDoorwayClearance { robot_id }, store))
+                }
+                unknown => {
+                    json!({ "success": false, "error": format!("Unknown tool '{unknown}'") })
+                }
+            };
+
+            json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "content": [{ "type": "text", "text": tool_res.to_string() }] }
+            })
+        }
+        "resources/list" => {
+            let resources: Vec<Value> = bundled_skills()
+                .iter()
+                .map(|skill| {
+                    json!({
+                        "uri": skill.uri,
+                        "name": skill.title,
+                        "description": skill.summary,
+                        "mimeType": "text/markdown"
+                    })
+                })
+                .collect();
+            json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "resources": resources }
+            })
+        }
+        "resources/read" => {
+            let uri = req
+                .pointer("/params/uri")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            match get_skill(uri) {
+                Some(skill) => json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "result": {
+                        "contents": [{
+                            "uri": skill.uri,
+                            "mimeType": "text/markdown",
+                            "text": skill.content
+                        }]
+                    }
+                }),
+                None => json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "error": { "code": -32602, "message": format!("Unknown resource URI '{uri}'") }
+                }),
+            }
+        }
+        _ => {
+            json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": "Method not found" } })
+        }
+    };
+    Some(resp)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rt_and_store() -> (Runtime, DatabaseStore) {
+        let rt = Runtime::new().unwrap_or_else(|_| std::process::exit(1));
+        let store = DatabaseStore::open_in_memory().unwrap_or_else(|_| std::process::exit(1));
+        (rt, store)
+    }
+
+    #[test]
+    fn tools_list_has_the_documented_eighteen() {
+        let (rt, store) = rt_and_store();
+        let resp = handle_request(
+            &rt,
+            &store,
+            &json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+        );
+        let tools = resp
+            .as_ref()
+            .and_then(|r| r.pointer("/result/tools"))
+            .and_then(|t| t.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+        assert_eq!(names.len(), 18, "{names:?}");
+        for expected in [
+            "robot_status",
+            "robot_teleop",
+            "robot_estop",
+            "yahboom_call",
+            "loona_call",
+            "vla_call",
+            "isaac_start",
+            "urdf_pose",
+            "robotcraft_skill_read",
+        ] {
+            assert!(names.contains(&expected), "missing {expected}");
+        }
+    }
+
+    #[test]
+    fn notifications_get_no_response_and_unknown_methods_error() {
+        let (rt, store) = rt_and_store();
+        let note = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+        assert!(handle_request(&rt, &store, &note).is_none());
+        let unknown = handle_request(
+            &rt,
+            &store,
+            &json!({ "jsonrpc": "2.0", "id": 7, "method": "no/such" }),
+        );
+        assert_eq!(
+            unknown.as_ref().and_then(|r| r.pointer("/error/code")),
+            Some(&json!(-32601))
+        );
+    }
+
+    #[test]
+    fn initialize_reports_protocol_and_version() {
+        let (rt, store) = rt_and_store();
+        let resp = handle_request(
+            &rt,
+            &store,
+            &json!({ "jsonrpc": "2.0", "id": 0, "method": "initialize" }),
+        );
+        let result = resp.as_ref().and_then(|r| r.get("result")).cloned();
+        assert_eq!(
+            result.as_ref().and_then(|r| r.get("protocolVersion")),
+            Some(&json!("2026-07-28"))
+        );
+        assert_eq!(
+            result
+                .as_ref()
+                .and_then(|r| r.pointer("/serverInfo/version")),
+            Some(&json!(APP_VERSION))
+        );
+    }
+
+    #[test]
+    fn teleop_tool_call_without_confirm_is_held() {
+        let (rt, store) = rt_and_store();
+        let resp = handle_request(
+            &rt,
+            &store,
+            &json!({
+                "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                "params": { "name": "robot_teleop", "arguments": { "robot_id": "boomy", "linear_x": 0.3 } }
+            }),
+        );
+        let text = resp
+            .as_ref()
+            .and_then(|r| r.pointer("/result/content/0/text"))
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string();
+        assert!(text.contains("confirm_required"), "{text}");
+        assert!(!text.contains("\"dispatched\":true"), "{text}");
+    }
 
     #[test]
     fn cli_parses_lidar_and_patrol_subcommands() {
