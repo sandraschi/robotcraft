@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="370.0mm" height="370.0mm" viewBox="-185.00 -185.00 370.00 370.00">
+  <rect x="-185.00" y="-185.00" width="370.00" height="370.00" fill="#0f172a"/>
+  <!-- Center crosshairs -->
+  <line x1="-155.0" y1="0" x2="155.0" y2="0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <line x1="0" y1="-155.0" x2="0" y2="155.0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <rect x="-140.000" y="-140.000" width="280.000" height="280.000" rx="8.000" ry="8.000" fill="rgba(30,41,59,0.55)" stroke="#ef4444" stroke-width="1.2" />
+  <rect x="-80.000" y="-80.000" width="160.000" height="160.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <circle cx="0.000" cy="-0.000" r="30.000" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="0.000" cy="120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="120.000" cy="120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="120.000" cy="0.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="120.000" cy="-120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="0.000" cy="-120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="-120.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="0.000" r="4.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-65.000" cy="65.000" r="5.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="65.000" cy="65.000" r="5.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="65.000" cy="-65.000" r="5.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-65.000" cy="-65.000" r="5.250" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <text x="-175.0" y="-171.0" fill="#f8fafc" font-family="monospace" font-size="8" font-weight="bold">SASCHIBOT P6-02: 3-Stage Column Pedestal Adapter Flange (280 x 280 mm)</text>
+  <text x="-175.0" y="-161.0" fill="#94a3b8" font-family="monospace" font-size="5.5">Happylab Wien (1020) Metal Workshop / CNC | 10mm 6061 Aluminum or 8mm S235 Steel | RED=Outer Cut, YELLOW=Through Holes/Slots, CYAN=Etch/Ref</text>
+  <text x="0.00" y="95.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">INNER 4x M10 (130x130) -> STAGE1 COLUMN</text>
+  <text x="0.00" y="132.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">OUTER 8x M8 (240x240) -> 680x540 BASE DECK</text>
+</svg>

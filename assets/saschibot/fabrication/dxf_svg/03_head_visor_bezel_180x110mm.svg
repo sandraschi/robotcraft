@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="270.0mm" height="200.0mm" viewBox="-135.00 -100.00 270.00 200.00">
+  <rect x="-135.00" y="-100.00" width="270.00" height="200.00" fill="#0f172a"/>
+  <!-- Center crosshairs -->
+  <line x1="-105.0" y1="0" x2="105.0" y2="0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <line x1="0" y1="-70.0" x2="0" y2="70.0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <rect x="-90.000" y="-55.000" width="180.000" height="110.000" rx="8.000" ry="8.000" fill="rgba(30,41,59,0.55)" stroke="#ef4444" stroke-width="1.2" />
+  <rect x="-56.000" y="-27.000" width="28.000" height="42.000" rx="4.000" ry="4.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="28.000" y="-27.000" width="28.000" height="42.000" rx="4.000" ry="4.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="-28.000" y="22.000" width="56.000" height="12.000" rx="3.000" ry="3.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <circle cx="-81.000" cy="46.000" r="1.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-81.000" cy="-46.000" r="1.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="81.000" cy="46.000" r="1.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="81.000" cy="-46.000" r="1.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="0.000" cy="-34.000" r="7.000" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <text x="-125.0" y="-86.0" fill="#f8fafc" font-family="monospace" font-size="8" font-weight="bold">SASCHIBOT P6-03: Landscape Head Smoked Acrylic Visor Bezel (180 x 110 mm)</text>
+  <text x="-125.0" y="-76.0" fill="#94a3b8" font-family="monospace" font-size="5.5">TMW techLAB (1140) CO2 Laser | 3mm Smoked Dark PMMA Acrylic (EUR 5/sheet) | RED=Outer Cut, YELLOW=Through Holes/Slots, CYAN=Etch/Ref</text>
+  <text x="0.00" y="-0.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">CYAN LED EYES + STATUS BAR BEHIND SMOKED PMMA</text>
+</svg>

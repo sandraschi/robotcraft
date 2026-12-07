@@ -1,0 +1,284 @@
+{
+  "package": "saschibot-p6-vienna-fabrication-pack",
+  "generated_by": "models/fabrication/generate_fabrication_pack.py",
+  "sheets_2d_dxf_svg": [
+    {
+      "name": "01_base_deck_680x540mm",
+      "title": "SASCHIBOT P6-01: Anti-Tip Mobile Base Deck Plate",
+      "dimensions_mm": [
+        680.0,
+        540.0
+      ],
+      "holes_count": 42,
+      "profiles_count": 18,
+      "dxf_path": "dxf_svg/01_base_deck_680x540mm.dxf",
+      "svg_path": "dxf_svg/01_base_deck_680x540mm.svg",
+      "dxf_bytes": 15297,
+      "svg_bytes": 9272
+    },
+    {
+      "name": "02_column_pedestal_flange_280x280mm",
+      "title": "SASCHIBOT P6-02: 3-Stage Column Pedestal Adapter Flange",
+      "dimensions_mm": [
+        280.0,
+        280.0
+      ],
+      "holes_count": 13,
+      "profiles_count": 2,
+      "dxf_path": "dxf_svg/02_column_pedestal_flange_280x280mm.dxf",
+      "svg_path": "dxf_svg/02_column_pedestal_flange_280x280mm.svg",
+      "dxf_bytes": 2592,
+      "svg_bytes": 2791
+    },
+    {
+      "name": "03_head_visor_bezel_180x110mm",
+      "title": "SASCHIBOT P6-03: Landscape Head Smoked Acrylic Visor Bezel",
+      "dimensions_mm": [
+        180.0,
+        110.0
+      ],
+      "holes_count": 5,
+      "profiles_count": 4,
+      "dxf_path": "dxf_svg/03_head_visor_bezel_180x110mm.dxf",
+      "svg_path": "dxf_svg/03_head_visor_bezel_180x110mm.svg",
+      "dxf_bytes": 3214,
+      "svg_bytes": 2155
+    },
+    {
+      "name": "04_dock_pad_and_tag_plate_600x600mm",
+      "title": "SASCHIBOT P6-04: Autonomous Charging Dock Pad & AprilTag Plate",
+      "dimensions_mm": [
+        600.0,
+        600.0
+      ],
+      "holes_count": 12,
+      "profiles_count": 7,
+      "dxf_path": "dxf_svg/04_dock_pad_and_tag_plate_600x600mm.dxf",
+      "svg_path": "dxf_svg/04_dock_pad_and_tag_plate_600x600mm.svg",
+      "dxf_bytes": 5758,
+      "svg_bytes": 3449
+    }
+  ],
+  "meshes_3d_stl": [
+    {
+      "triangles": 56,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 54.38,
+      "estimated_print_grams": 39.1,
+      "techlab_cost_eur_range": [
+        3.91,
+        11.73
+      ],
+      "bbox_mm": [
+        76.0,
+        36.0,
+        46.0
+      ],
+      "name": "01_sts3215_bench_test_mount",
+      "stl_path": "stl/01_sts3215_bench_test_mount.stl",
+      "stl_bytes": 2884,
+      "description": "TMW techLAB Visit 1 / Wave 1: STS3215 (40.4x20.4mm pocket) bench cradle with side desk-clamp ears"
+    },
+    {
+      "triangles": 56,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 173.08,
+      "estimated_print_grams": 124.5,
+      "techlab_cost_eur_range": [
+        12.45,
+        37.35
+      ],
+      "bbox_mm": [
+        56.0,
+        108.0,
+        38.0
+      ],
+      "name": "02_robonine_parallel_gripper_base",
+      "stl_path": "stl/02_robonine_parallel_gripper_base.stl",
+      "stl_bytes": 2884,
+      "description": "TMW techLAB Visit 1: Robonine 84mm stroke parallel-jaw housing with central STS3215 servo bay & guide rails"
+    },
+    {
+      "triangles": 48,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 76.9,
+      "estimated_print_grams": 55.3,
+      "techlab_cost_eur_range": [
+        5.53,
+        16.59
+      ],
+      "bbox_mm": [
+        22.0,
+        96.0,
+        100.0
+      ],
+      "name": "03_robonine_parallel_finger_pair",
+      "stl_path": "stl/03_robonine_parallel_finger_pair.stl",
+      "stl_bytes": 2484,
+      "description": "TMW techLAB Visit 1: Matched left/right parallel-jaw fingers (100mm length) with modular fingertip step"
+    },
+    {
+      "triangles": 68,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 572.1,
+      "estimated_print_grams": 411.5,
+      "techlab_cost_eur_range": [
+        41.15,
+        123.45
+      ],
+      "bbox_mm": [
+        130.0,
+        226.0,
+        154.0
+      ],
+      "name": "04_landscape_head_shell_130x210x150mm",
+      "stl_path": "stl/04_landscape_head_shell_130x210x150mm.stl",
+      "stl_bytes": 3484,
+      "description": "Happylab Bambu X1C / Prusa XL: 130x210x150mm hollow (4mm wall) landscape head shell + ear pods"
+    },
+    {
+      "triangles": 228,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 226.72,
+      "estimated_print_grams": 163.1,
+      "techlab_cost_eur_range": [
+        16.31,
+        48.93
+      ],
+      "bbox_mm": [
+        236.0,
+        64.0,
+        118.0
+      ],
+      "name": "05_wheel_arch_fender_200mm",
+      "stl_path": "stl/05_wheel_arch_fender_200mm.stl",
+      "stl_bytes": 11484,
+      "description": "TMW techLAB FDM: Protective wheel-arch fender for outboard 200x55mm differential-drive wheel"
+    },
+    {
+      "triangles": 32,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 310.63,
+      "estimated_print_grams": 223.4,
+      "techlab_cost_eur_range": [
+        22.34,
+        67.02
+      ],
+      "bbox_mm": [
+        172.0,
+        172.0,
+        24.0
+      ],
+      "name": "06_column_pinch_guard_collar",
+      "stl_path": "stl/06_column_pinch_guard_collar.stl",
+      "stl_bytes": 1684,
+      "description": "TMW techLAB Safety Rule: Stage-overlap pinch-point guard collar for the 3-stage telescopic lift column"
+    },
+    {
+      "triangles": 72,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 81.77,
+      "estimated_print_grams": 58.8,
+      "techlab_cost_eur_range": [
+        5.88,
+        17.64
+      ],
+      "bbox_mm": [
+        85.0,
+        84.0,
+        25.0
+      ],
+      "name": "07_front_anti_tip_horn_pair",
+      "stl_path": "stl/07_front_anti_tip_horn_pair.stl",
+      "stl_bytes": 3684,
+      "description": "TMW techLAB FDM: Low-profile anti-tip horn pair with smooth ski nose & 15mm clearance (prevents braking tip without snagging)"
+    },
+    {
+      "triangles": 76,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 27.74,
+      "estimated_print_grams": 20.0,
+      "techlab_cost_eur_range": [
+        2.0,
+        6.0
+      ],
+      "bbox_mm": [
+        56.0,
+        40.0,
+        28.0
+      ],
+      "name": "08_wrist_micro_cam_ring_mount",
+      "stl_path": "stl/08_wrist_micro_cam_ring_mount.stl",
+      "stl_bytes": 3884,
+      "description": "TMW techLAB FDM: Wrist collar mount with 25deg forward snout for OV9734/OV9281 micro-cam & ring LED (kettle gauge & canister inspection)"
+    },
+    {
+      "triangles": 96,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 45.95,
+      "estimated_print_grams": 33.0,
+      "techlab_cost_eur_range": [
+        3.3,
+        9.9
+      ],
+      "bbox_mm": [
+        44.0,
+        88.0,
+        30.0
+      ],
+      "name": "09_base_modular_caddy_receiver_bracket_pair",
+      "stl_path": "stl/09_base_modular_caddy_receiver_bracket_pair.stl",
+      "stl_bytes": 4884,
+      "description": "TMW techLAB FDM: Matched pair of chamfered drop-in guide brackets for rear base cargo basket & butler drink tray"
+    },
+    {
+      "triangles": 68,
+      "non_manifold_edges": 0,
+      "unpaired_directed_edges": 0,
+      "watertight": true,
+      "volume_cm3": 58.74,
+      "estimated_print_grams": 42.2,
+      "techlab_cost_eur_range": [
+        4.22,
+        12.66
+      ],
+      "bbox_mm": [
+        55.0,
+        52.0,
+        45.0
+      ],
+      "name": "10_easy_grip_tool_and_spray_adapter",
+      "stl_path": "stl/10_easy_grip_tool_and_spray_adapter.stl",
+      "stl_bytes": 3484,
+      "description": "TMW techLAB FDM: Parallel-jaw tool sleeve & spray bottle trigger lever (allows parallel gripper to actuate household sprayers)"
+    }
+  ],
+  "totals": {
+    "sheets_count": 4,
+    "stls_count": 10,
+    "all_stls_watertight": true,
+    "total_estimated_filament_grams": 1170.9,
+    "total_techlab_filament_cost_eur": [
+      117.09,
+      351.27
+    ]
+  }
+}
