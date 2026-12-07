@@ -64,4 +64,4 @@
 
 ## 5. Final Readiness Verdict
 
-The system is verified and hardened. Rehearsal script [`scripts/rehearse_club_demo.py`](file:///D:/Dev/repos/rust-saschirob-mcp/scripts/rehearse_club_demo.py) runs synchronously with zero divergence, and the presentation materials align precisely with the audience expectations of the TU Wien Student Robotics Club.
+The system is verified and hardened. Rehearsal script [`scripts/rehearse_club_demo.py`](https://github.com/sandraschi/rust-saschirob-mcp/scripts/rehearse_club_demo.py) runs synchronously with zero divergence, and the presentation materials align precisely with the audience expectations of the TU Wien Student Robotics Club.

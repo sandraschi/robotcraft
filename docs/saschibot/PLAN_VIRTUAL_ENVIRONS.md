@@ -10,7 +10,7 @@ One dims source generates all formats: `python models/generate_models.py`
 
 ## What runs on Goliath today
 
-- [x] **MuJoCo (ground truth).** Needs `D:\Dev\repos\mujoco-mcp\.venv` python. Smoke: `py simulation/mujoco/smoke.py` (1000 steps). Dance GUI: `py simulation/mujoco/dance.py`; headless: `--headless --steps 500`. App buttons do exactly this.
+- [x] **MuJoCo (ground truth).** Needs `mujoco-mcp\.venv` python. Smoke: `py simulation/mujoco/smoke.py` (1000 steps). Dance GUI: `py simulation/mujoco/dance.py`; headless: `--headless --steps 500`. App buttons do exactly this.
 - [x] **Blender 4.4.** `C:\Program Files\Blender Foundation\Blender 4.4\blender.exe` or PATH. Spawn runs `models/gltf/blender_roundtrip.py` (this gate once caught the Y-up bug).
 - [x] **Web viewer (no install).** Open `web/viewer_3d.html` - Three.js orbit/PBR/posture presets; `simulation/viewer/index.html` redirects to it.
 - [ ] **Godot 4.** Needs `godot.exe` on PATH. Persistent project at `simulation/godot/saschirob/` (opens in editor via app Start); Spawn runs `simulation/godot/import_test.py` headless (`--headless --import`). Next: confirm the persistent project exists on a fresh clone.

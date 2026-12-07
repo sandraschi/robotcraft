@@ -15,8 +15,8 @@
 
 ## 2. Production Pipeline (`demo-vid-mcp`)
 
-The video is fully authored and validated within [`demo-vid-mcp`](file:///D:/Dev/repos/demo-vid-mcp) via:
-- **Choreography Script:** [`demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml`](file:///D:/Dev/repos/demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml)
+The video is fully authored and validated within [`demo-vid-mcp`](https://github.com/sandraschi/demo-vid-mcp) via:
+- **Choreography Script:** [`demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml`](https://github.com/sandraschi/demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml)
 - **Voiceover Synthesis:** `speech-mcp` (voice: `onyx` or `heart` with theatrical prosody)
 - **Visual Capture:** Playwright high-resolution DOM recording / OBS Studio window capture (1080p, 60fps)
 - **Audio Mixing:** Background atmospheric music + synchronized mechanical servo sound effects
@@ -44,5 +44,5 @@ To execute the automated pipeline and compile the finished MP4 with synchronized
 
 ```powershell
 # Using demo-vid-mcp runner
-d:\Dev\repos\demo-vid-mcp\.venv\Scripts\python.exe -m demo_vid_mcp --generate --script d:\Dev\repos\demo-vid-mcp\data\scripts\saschirob-tu-wien-pitch.yaml
+demo-vid-mcp\.venv\Scripts\python.exe -m demo_vid_mcp --generate --script demo-vid-mcp\data\scripts\saschirob-tu-wien-pitch.yaml
 ```

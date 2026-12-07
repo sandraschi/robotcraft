@@ -2,8 +2,8 @@
 
 **Status:** P2 Mechanical Engineering Specification (2026-10-28)  
 **Target:** TU Wien Mechatronics & Mechanical Engineering Peer-Review  
-**CAD Counterpart:** [`models/freecad/saschirob_skeleton.FCStd`](file:///D:/Dev/repos/rust-saschirob-mcp/models/freecad/saschirob_skeleton.FCStd)  
-**Simulation Link:** [`simulation/mujoco/saschirob.xml`](file:///D:/Dev/repos/rust-saschirob-mcp/simulation/mujoco/saschirob.xml) (`lift_stage1`, `lift_stage2`, `lift_stage3`)
+**CAD Counterpart:** [`models/freecad/saschirob_skeleton.FCStd`](https://github.com/sandraschi/rust-saschirob-mcp/models/freecad/saschirob_skeleton.FCStd)  
+**Simulation Link:** [`simulation/mujoco/saschirob.xml`](https://github.com/sandraschi/rust-saschirob-mcp/simulation/mujoco/saschirob.xml) (`lift_stage1`, `lift_stage2`, `lift_stage3`)
 
 ---
 

@@ -1,9 +1,9 @@
 # Conversion Dossier: `rust-saschirob-mcp` (from `saschirob-mcp`)
 
 **Generated:** 2026-10-22T18:39:13+02:00  
-**Legacy Repo Path (100% READ-ONLY):** `D:\Dev\repos\saschirob-mcp`  
+**Legacy Repo Path (100% READ-ONLY):** `saschirob-mcp`  
 **Legacy Git Baseline:** branch `N/A` @ commit `N/A (new repo)`  
-**Target Rust Repo:** `D:\Dev\repos\rust-saschirob-mcp`
+**Target Rust Repo:** `rust-saschirob-mcp`
 
 ---
 
@@ -22,7 +22,7 @@
 | *(Populate from llms-full.txt / server.py)* | | | |
 
 ## 4. Credential, `.env`, Config & Data-Path Inventory (`import.rs` Spec)
-Discovered environment keys in `D:\Dev\repos\saschirob-mcp` (values redacted):
+Discovered environment keys in `saschirob-mcp` (values redacted):
 - *(None detected in .env/.env.example)*
 
 ## 5. Legacy Python Source Files Discovered (`src/`)

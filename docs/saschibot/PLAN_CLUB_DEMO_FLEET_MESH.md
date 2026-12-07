@@ -44,29 +44,29 @@ flowchart TD
 ## 2. Phase-by-Phase Execution Status
 
 ### Phase 1: Physical Boomy Tabletop Controller (`rust-yahboom-mcp` & `yahboom-mcp`)
-- [x] Create [`scripts/boomy_presenter.py`](file:///D:/Dev/repos/rust-saschirob-mcp/scripts/boomy_presenter.py).
+- [x] Create [`scripts/boomy_presenter.py`](https://github.com/sandraschi/rust-saschirob-mcp/scripts/boomy_presenter.py).
 - [x] Implement hardware table-edge anti-drop guard (velocity clamp to $0.0\text{ m/s}$).
 - [x] Lock lightstrip to warm amber profile (`[255, 160, 40]`), strictly forbidding `patrol_car` strobe.
 - [x] Implement PTZ micro-projector tilt/pan routines (`align_projector(0, 14.0)`).
 - [x] Verify standalone execution (`py scripts/boomy_presenter.py --check-safety --demo-speech`).
 
 ### Phase 2: Overte Diegetic Spatial Teach Pendant (`overte-mcp`)
-- [x] Author [`src/overte_mcp/teach_pendant.py`](file:///D:/Dev/repos/overte-mcp/src/overte_mcp/teach_pendant.py) with zero-CDN responsive dark UI.
-- [x] Add `@app.get("/embed/saschirob-pendant")` route to [`overte-mcp/src/overte_mcp/http_server.py`](file:///D:/Dev/repos/overte-mcp/src/overte_mcp/http_server.py).
-- [x] Author [`overte-mcp/scripts/saschirob-overte-twin.js`](file:///D:/Dev/repos/overte-mcp/scripts/saschirob-overte-twin.js) for in-world GLB model + Web entity parenting.
+- [x] Author [`src/overte_mcp/teach_pendant.py`](https://github.com/sandraschi/overte-mcp/src/overte_mcp/teach_pendant.py) with zero-CDN responsive dark UI.
+- [x] Add `@app.get("/embed/saschirob-pendant")` route to [`overte-mcp/src/overte_mcp/http_server.py`](https://github.com/sandraschi/overte-mcp/src/overte_mcp/http_server.py).
+- [x] Author [`overte-mcp/scripts/saschirob-overte-twin.js`](https://github.com/sandraschi/overte-mcp/scripts/saschirob-overte-twin.js) for in-world GLB model + Web entity parenting.
 - [x] Verify `overte-mcp` test suite (9/9 tests passing).
 
 ### Phase 3: `saschirob-app` Dashboard & MuJoCo Compliance Dance
-- [x] Redesign [`crates/saschirob-app/src/app.rs`](file:///D:/Dev/repos/rust-saschirob-mcp/crates/saschirob-app/src/app.rs) Dashboard with full Vienna Open Humanoid concept hero.
+- [x] Redesign [`crates/saschirob-app/src/app.rs`](https://github.com/sandraschi/rust-saschirob-mcp/crates/saschirob-app/src/app.rs) Dashboard with full Vienna Open Humanoid concept hero.
 - [x] Add `"Spawns in: MuJoCo, Isaac Lab, NVIDIA Cosmos, DeepMind Genie 4, Godot 4, Unity3D, Overte, Resonite..."` interactive badge row.
 - [x] Implement 5-row One-Click Dojo Action Launcher with explicit starter texts (*"What is this demonstrating?"*).
-- [x] Create [`simulation/mujoco/dance.py`](file:///D:/Dev/repos/rust-saschirob-mcp/simulation/mujoco/dance.py) (18-actuator sinusoidal active inference compliance dance).
+- [x] Create [`simulation/mujoco/dance.py`](https://github.com/sandraschi/rust-saschirob-mcp/simulation/mujoco/dance.py) (18-actuator sinusoidal active inference compliance dance).
 - [x] Pass all gates: `cargo clippy` (0 warnings), `cargo test` (43 passed), `cargo run -p saschirob-app -- --smoke` (13/13 dispatches ok, 14/14 pages).
 
 ### Phase 4: Master Rehearsal & Pitch Automation
-- [x] Create [`scripts/rehearse_club_demo.py`](file:///D:/Dev/repos/rust-saschirob-mcp/scripts/rehearse_club_demo.py) covering all 6 demo acts.
-- [x] Author [`demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml`](file:///D:/Dev/repos/demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml) and validate via `validate_script`.
-- [x] Create storyboard spec [`docs/DEMO_VIDEO_SPEC.md`](file:///D:/Dev/repos/rust-saschirob-mcp/docs/DEMO_VIDEO_SPEC.md).
+- [x] Create [`scripts/rehearse_club_demo.py`](https://github.com/sandraschi/rust-saschirob-mcp/scripts/rehearse_club_demo.py) covering all 6 demo acts.
+- [x] Author [`demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml`](https://github.com/sandraschi/demo-vid-mcp/data/scripts/saschirob-tu-wien-pitch.yaml) and validate via `validate_script`.
+- [x] Create storyboard spec [`docs/DEMO_VIDEO_SPEC.md`](https://github.com/sandraschi/rust-saschirob-mcp/docs/DEMO_VIDEO_SPEC.md).
 - [x] Complete end-to-end rehearsal walk with 100% exit code 0.
 
 ---
