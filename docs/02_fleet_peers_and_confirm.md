@@ -18,4 +18,4 @@ Disable any peer with `ROBOTCRAFT_<PEER>_URL=off` or point it at a custom base U
 
 - **Confirm Required**: `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, `strafe_right`, VLA weight `download` (`X-VLA-Confirm: 1`), and Isaac `jobs/start` all return `confirm_required` until `confirm: true` is passed.
 - **Un-Gated Emergency Stop**: Zero twists, `stop`, `stop_all`, and `estop` always execute immediately without confirmation. `estop` reports `success: true` only when a peer acknowledged the stop; today only yahboom-mcp receives it.
-- **Honest Fixtures**: Offline robots report `source: studio-fixture` and `live: false` — fixtures are never disguised as live hardware.
+- **Honest Fixtures**: Offline robots report `source: studio-fixture` and `live: false` - fixtures are never disguised as live hardware.

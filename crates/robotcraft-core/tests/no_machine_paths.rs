@@ -38,6 +38,43 @@ fn collect(dir: &Path, exts: &[&str], out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Fleet rule: no em dash in any file. It once turned into a literal escape string on write.
+#[test]
+fn text_files_have_no_em_dash() {
+    let root = repo_root();
+    let mut files = Vec::new();
+    for (dir, exts) in [
+        ("crates", &["rs", "toml", "urdf"][..]),
+        ("docs", &["md", "html"][..]),
+        ("web", &["html", "js"][..]),
+        ("skills", &["md"][..]),
+        (".github", &["md", "yml"][..]),
+        ("scripts", &["ps1", "psd1", "py"][..]),
+    ] {
+        collect(&root.join(dir), exts, &mut files);
+    }
+    for top in [
+        "README.md",
+        "HELP.md",
+        "CHANGELOG_LATEST.md",
+        "CONTRIBUTING.md",
+        "AGENTS.md",
+    ] {
+        files.push(root.join(top));
+    }
+    let mut hits = Vec::new();
+    for file in &files {
+        if let Ok(text) = std::fs::read_to_string(file) {
+            for (number, line) in text.lines().enumerate() {
+                if line.contains('\u{2014}') {
+                    hits.push(format!("{}:{}", file.display(), number + 1));
+                }
+            }
+        }
+    }
+    assert!(hits.is_empty(), "em dash found: {hits:?}");
+}
+
 #[test]
 fn shipped_files_have_no_machine_paths() {
     let root = repo_root();

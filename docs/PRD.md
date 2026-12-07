@@ -1,9 +1,9 @@
-# RobotCraft — Product Requirements Document (PRD)
+# RobotCraft - Product Requirements Document (PRD)
 
 **Document Identifier:** `CRAFT-PRD-2026-ROBOT-001`  
 **Version:** 1.2.0  
 **Status:** Active  
-**App version:** 0.3.0  
+**App version:** 0.4.0 (pre-release; last release v0.3.0)  
 **Domain:** Embodied Intelligence, Kinematics, URDF/SDF Robotics Studio  
 **Standard Port:** 14116  
 **Parent Standard:** [`RUST_ARTCRAFT_STANDARD.md`](../../mcp-central-docs/standards/RUST_ARTCRAFT_STANDARD.md)  
