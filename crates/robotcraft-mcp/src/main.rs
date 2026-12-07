@@ -626,10 +626,7 @@ fn run_mcp_stdio(rt: &Runtime, store: &DatabaseStore) {
                         ))
                     }
                     "loona_call" => {
-                        let tool = args["tool"]
-                            .as_str()
-                            .unwrap_or("loona_status")
-                            .to_string();
+                        let tool = args["tool"].as_str().unwrap_or("loona_status").to_string();
                         let operation = args["operation"].as_str().unwrap_or("").to_string();
                         let host = args["host"].as_str().map(str::to_string);
                         let payload_hex = args["payload_hex"].as_str().map(str::to_string);

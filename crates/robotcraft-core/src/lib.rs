@@ -603,8 +603,14 @@ fn open_drone_telemetry_response() -> Value {
     }
     match peers::open_drone_health() {
         Ok(raw) => {
-            let connected = raw.get("connected").and_then(|v| v.as_bool()).unwrap_or(false);
-            let simulated = raw.get("simulated").and_then(|v| v.as_bool()).unwrap_or(true);
+            let connected = raw
+                .get("connected")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let simulated = raw
+                .get("simulated")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
             if let Some(obj) = body.as_object_mut() {
                 obj.insert("live".to_string(), json!(connected && !simulated));
                 obj.insert("source".to_string(), json!("open-drone-mcp"));
