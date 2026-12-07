@@ -8,6 +8,7 @@
 #![deny(clippy::unimplemented)]
 #![deny(clippy::todo)]
 
+pub mod audit;
 pub mod dojo2d;
 pub mod i18n;
 pub mod kinematics;
@@ -124,9 +125,37 @@ pub enum Command {
     CheckDoorwayClearance {
         robot_id: String,
     },
+    /// One registry peer: spec, live probe, recent state changes.
+    PeerDetail {
+        id: String,
+    },
+    /// GET one of the peer's whitelisted read paths. Never posts.
+    PeerGet {
+        id: String,
+        read: String,
+    },
+    /// Newest entries of the persistent audit log.
+    AuditLog {
+        limit: usize,
+    },
 }
 
-pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
+/// The command bus. Gated and stop commands are written to the audit log, whatever the result.
+pub async fn dispatch(cmd: Command, store: &DatabaseStore) -> Value {
+    let audited = audit::audit_meta(&cmd).is_some();
+    let kept = if audited { Some(cmd.clone()) } else { None };
+    let mut result = dispatch_inner(cmd, store).await;
+    if let Some(cmd) = kept {
+        if let Err(err) = audit::record(store, &cmd, &result) {
+            if let Some(obj) = result.as_object_mut() {
+                obj.insert("audit_error".to_string(), json!(err));
+            }
+        }
+    }
+    result
+}
+
+async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
     match cmd {
         Command::Status => {
             json!({
@@ -413,37 +442,18 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                 }
             }
         }
-        Command::EmergencyStop { reason } => {
-            let (yahboom, acknowledged) = if peers::yahboom_base().is_some() {
-                match peers::yahboom_stop_all() {
-                    Ok(body) => {
-                        let ok = stop_acknowledged(&body);
-                        (
-                            json!({ "attempted": true, "acknowledged": ok, "peer": body }),
-                            ok,
-                        )
-                    }
-                    Err(err) => (
-                        json!({ "attempted": true, "acknowledged": false, "error": err }),
-                        false,
-                    ),
-                }
-            } else {
-                (
-                    json!({ "attempted": false, "acknowledged": false, "disabled": true }),
-                    false,
-                )
-            };
-            json!({
-                "success": acknowledged,
-                "emergency_stop": "requested",
-                "acknowledged_by": if acknowledged { json!(["yahboom-mcp"]) } else { json!([]) },
-                "reason": reason,
-                "yahboom": yahboom,
-                "note": "Only yahboom-mcp receives stop_all in this build. Other robots have no live peer. success is true only when a peer acknowledged the stop.",
-                "timestamp_utc": chrono::Utc::now().to_rfc3339()
-            })
-        }
+        Command::EmergencyStop { reason } => emergency_stop_all(&reason),
+        Command::PeerDetail { id } => peer_detail(&id, store),
+        Command::PeerGet { id, read } => peer_get(&id, &read),
+        Command::AuditLog { limit } => match audit::recent(store, limit) {
+            Ok(rows) => json!({
+                "success": true,
+                "surface": audit::surface(),
+                "db": audit::default_db_path(),
+                "audit": audit::summary(&rows)
+            }),
+            Err(err) => json!({ "success": false, "error": err }),
+        },
         Command::ProbePeers => peers::probe_peers(),
         Command::YahboomCall {
             operation,
@@ -533,6 +543,145 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
     }
 }
 
+/// Send every registry peer with an e-stop path its stop, in parallel. No confirm.
+fn emergency_stop_all(reason: &str) -> Value {
+    let registry = robotcraft_hal::registry::global();
+    let targets: Vec<_> = registry
+        .peers()
+        .filter(|spec| spec.estop_path.is_some())
+        .collect();
+    let results: Vec<(String, Value, bool)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = targets
+            .iter()
+            .map(|spec| {
+                scope.spawn(move || {
+                    if robotcraft_hal::registry::base_for(spec).is_none() {
+                        return (
+                            spec.server.clone(),
+                            json!({ "attempted": false, "acknowledged": false, "disabled": true }),
+                            false,
+                        );
+                    }
+                    match robotcraft_hal::registry::estop(spec) {
+                        Ok(body) => {
+                            let ok = stop_acknowledged(&body);
+                            (
+                                spec.server.clone(),
+                                json!({ "attempted": true, "acknowledged": ok, "peer": body }),
+                                ok,
+                            )
+                        }
+                        Err(err) => (
+                            spec.server.clone(),
+                            json!({ "attempted": true, "acknowledged": false, "error": err }),
+                            false,
+                        ),
+                    }
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    });
+    let acknowledged: Vec<&String> = results
+        .iter()
+        .filter(|(_, _, ok)| *ok)
+        .map(|(server, _, _)| server)
+        .collect();
+    let mut per_peer = serde_json::Map::new();
+    for (server, body, _) in &results {
+        per_peer.insert(server.clone(), body.clone());
+    }
+    let yahboom = per_peer
+        .get("yahboom-mcp")
+        .cloned()
+        .unwrap_or(json!({ "attempted": false, "acknowledged": false, "disabled": true }));
+    json!({
+        "success": !acknowledged.is_empty(),
+        "emergency_stop": "requested",
+        "acknowledged_by": acknowledged,
+        "sent_to": results.iter().filter(|(_, b, _)| b["attempted"] == true).count(),
+        "reason": reason,
+        "peers": per_peer,
+        "yahboom": yahboom,
+        "note": "Sent to every registry peer with an e-stop path. success is true only when at least one peer acknowledged; check acknowledged_by for which.",
+        "timestamp_utc": chrono::Utc::now().to_rfc3339()
+    })
+}
+
+fn peer_detail(id: &str, store: &DatabaseStore) -> Value {
+    let registry = robotcraft_hal::registry::global();
+    let Some(spec) = registry.get(id) else {
+        return json!({
+            "success": false,
+            "error": format!("unknown peer '{id}'"),
+            "known": registry.peers().map(|p| p.id.clone()).collect::<Vec<_>>()
+        });
+    };
+    let status = robotcraft_hal::registry::probe(spec);
+    let _ = audit::record_peer_states(
+        store,
+        &[(status.id.clone(), status.state.as_str().to_string())],
+    );
+    let history = audit::peer_history(store, &spec.id, 20).unwrap_or_default();
+    json!({
+        "success": true,
+        "spec": spec,
+        "env_override": robotcraft_hal::registry::env_var_for(&spec.id),
+        "status": status,
+        "history": history
+    })
+}
+
+fn peer_get(id: &str, read: &str) -> Value {
+    let registry = robotcraft_hal::registry::global();
+    let Some(spec) = registry.get(id) else {
+        return json!({ "success": false, "error": format!("unknown peer '{id}'") });
+    };
+    match robotcraft_hal::registry::read(spec, read) {
+        Ok(body) => json!({
+            "success": body.get("http_status").is_none(),
+            "peer": spec.server,
+            "read": read,
+            "body": body
+        }),
+        Err(err) => json!({
+            "success": false,
+            "peer": spec.server,
+            "read": read,
+            "not_implemented": err.starts_with("not_implemented"),
+            "error": err
+        }),
+    }
+}
+
+/// When teleoperator-mcp reports a claim on this robot, RobotCraft does not send motion.
+/// RobotCraft holds no claims itself, so any claim is someone else's.
+pub fn claim_block(robot_aliases: &[&str], claims: Option<&Value>) -> Option<Value> {
+    let claims = claims?.as_object()?;
+    for (rid, claim) in claims {
+        let rid_l = rid.to_ascii_lowercase();
+        if robot_aliases.iter().any(|a| a.eq_ignore_ascii_case(&rid_l)) {
+            return Some(json!({
+                "success": false,
+                "dispatched": false,
+                "refused": "claimed",
+                "robot": rid,
+                "claimed_by": claim.get("operator_id").cloned().unwrap_or(Value::Null),
+                "claimed_at": claim.get("claimed_at").cloned().unwrap_or(Value::Null),
+                "message": "teleoperator-mcp reports this robot as claimed. Release the claim there before RobotCraft sends motion."
+            }));
+        }
+    }
+    None
+}
+
+const YAHBOOM_ALIASES: &[&str] = &["boomy", "yahboom", "yahboom_rover", "raspbot", "rosmaster"];
+
+fn yahboom_claim_block() -> Option<Value> {
+    let claims = peers::teleoperator_claims().ok().flatten();
+    claim_block(YAHBOOM_ALIASES, claims.as_ref())
+}
+
 /// A stop counts only when the peer answered without an HTTP error and did not say `success: false`.
 pub fn stop_acknowledged(body: &Value) -> bool {
     body.get("http_status").is_none()
@@ -580,20 +729,23 @@ fn loona_telemetry_response() -> Value {
     }
     match peers::loona_status() {
         Ok(raw) => {
-            let live = raw
+            // loona-mcp's `loona_connected` only means an IP is configured, not that Loona
+            // answered, so it never makes this card live.
+            let ip_configured = raw
                 .pointer("/hardware_status/loona_connected")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false);
             if let Some(obj) = body.as_object_mut() {
-                obj.insert("live".to_string(), json!(live));
-                obj.insert("source".to_string(), json!("loona-mcp"));
+                obj.insert("live".to_string(), json!(false));
+                obj.insert("peer_state".to_string(), json!("up"));
+                obj.insert("ip_configured".to_string(), json!(ip_configured));
                 obj.insert("peer".to_string(), raw);
                 obj.insert(
                     "note".to_string(),
-                    json!(if live {
-                        "loona-mcp (:11069) connected to KEYi Loona (KY004)."
+                    json!(if ip_configured {
+                        "loona-mcp (:11069) is up and has a Loona IP configured. It does not report a live link, so the numbers below are a studio fixture."
                     } else {
-                        "loona-mcp (:11069) is online (ADB ready; KY004 ports 9676/13579/24680 standby). Joint metrics below are studio fixture until Loona powers on."
+                        "loona-mcp (:11069) is up with no Loona IP configured. The numbers below are a studio fixture."
                     }),
                 );
             }
@@ -742,7 +894,7 @@ fn dispatch_twist(
         if stop {
             return match peers::yahboom_stop_all() {
                 Ok(body) => json!({
-                    "success": true,
+                    "success": stop_acknowledged(&body),
                     "dispatched": true,
                     "source": "yahboom-mcp",
                     "command": "stop_all",
@@ -769,6 +921,9 @@ fn dispatch_twist(
                 "message": "Yahboom motion stays local until confirm=true."
             });
         }
+        if let Some(refusal) = yahboom_claim_block() {
+            return refusal;
+        }
         return match peers::yahboom_move(linear_x, linear_y, angular_z) {
             Ok(body) => {
                 let http_ok = body.get("http_status").is_none();
@@ -793,16 +948,15 @@ fn dispatch_twist(
         };
     }
     json!({
-        "success": true,
+        "success": false,
         "dispatched": false,
-        "simulated": true,
         "source": "studio-fixture",
         "command": "VELOCITY_TWIST",
         "robot_id": robot_id,
         "linear_x": linear_x,
         "linear_y": linear_y,
         "angular_z": angular_z,
-        "status": "SIMULATED"
+        "error": format!("not_implemented: {robot_id} has no motion peer in RobotCraft; nothing was sent or simulated")
     })
 }
 
@@ -811,7 +965,7 @@ fn dispatch_yahboom_call(operation: &str, param1: Option<&str>, confirm: bool) -
     if op == "stop" || op == "stop_all" {
         return match peers::yahboom_stop_all() {
             Ok(body) => {
-                json!({ "success": true, "dispatched": true, "source": "yahboom-mcp", "operation": op, "peer": body })
+                json!({ "success": stop_acknowledged(&body), "dispatched": true, "source": "yahboom-mcp", "operation": op, "peer": body })
             }
             Err(err) => {
                 json!({ "success": false, "dispatched": false, "source": "yahboom-mcp", "operation": op, "error": err })
@@ -827,6 +981,11 @@ fn dispatch_yahboom_call(operation: &str, param1: Option<&str>, confirm: bool) -
             "operation": op,
             "message": "Motion verbs require confirm=true before yahboom-mcp is called."
         });
+    }
+    if peers::is_motion_operation(&op) {
+        if let Some(refusal) = yahboom_claim_block() {
+            return refusal;
+        }
     }
     match peers::yahboom_tool(&op, param1) {
         Ok(body) => {

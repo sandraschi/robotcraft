@@ -242,8 +242,14 @@ async fn yahboom_and_vla_gates_do_not_call_peers() -> Result<(), Box<dyn std::er
         &store,
     )
     .await;
-    assert_eq!(sim["simulated"], true);
+    // A robot without a motion peer gets an honest not_implemented, not a fake simulation.
+    assert!(sim.get("simulated").is_none());
+    assert_eq!(sim["success"], false);
     assert_eq!(sim["dispatched"], false);
+    assert!(sim["error"]
+        .as_str()
+        .unwrap_or("")
+        .starts_with("not_implemented"));
 
     let rejected = dispatch(
         Command::VlaCall {
