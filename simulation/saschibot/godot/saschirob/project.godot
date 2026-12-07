@@ -1,0 +1,13 @@
+; Engine configuration file.
+; saschirob dojo - persistent Godot home (Start opens this in the editor,
+; Spawn runs --headless --import against it).
+
+config_version=5
+
+[application]
+
+config/name="saschirob-dojo"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
