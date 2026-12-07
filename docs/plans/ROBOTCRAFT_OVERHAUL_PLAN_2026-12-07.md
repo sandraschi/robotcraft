@@ -211,11 +211,13 @@ without confirm holds for every adapter (tested); registry tests at least 15 mor
 | 3.4 | Bumi and Nori A3: fixture rows carry "no hardware yet" in the UI, CLI and MCP; peer health shown when the servers run. | 0.25 |
 | 3.5 | Nori meshes: before extending `urdf.rs` or `kinematics.rs`, re-check crates.io. Today `k` 0.32.0 (FK, Jacobian IK, URDF loader, nalgebra) and `urdf-rs` are the candidates; replacing the DIY parser with `urdf-rs` and FK with `k` comes first, then STL loading (`stl_io`) or GLB (`gltf`) for the posed links from the 24 mesh files in norirobotics-mcp, located through `ROBOTCRAFT_NORI_URDF`'s directory, never a fixed path. | 1.5 |
 
+| 3.6 | Workflow preview in the studio viewport (added 2026-12-07 on Sandra's question). The wave, mast lift (telescoping column), caddy pickup, balance and Loona moves exist today only as looping sine animations in `web/three_viewer.html` (Open WebGL Three.js Studio button); the egui viewport just nudges the pose. Play the core's canned keyframes in the egui viewport with a timeline, labelled "preview, not executed", and drive the browser viewer from the same keyframes. A Saschibot dance (or Loona and Boomy together) is a new keyframe set. | 1 |
+
 Exit: Saschibot assets live in robotcraft and the CAD plan test passes; `sim-step` returns a
 pose from a real MuJoCo run; you have run the Boomy HIL check once and seen it stop; Nori draws
 meshes.
 
-Total: about 10 working days across the three phases, plus your time for the HIL run.
+Total: about 11 working days across the three phases (3.6 added), plus your time for the HIL run.
 
 ## 5. Open decisions for Sandra
 
@@ -291,3 +293,28 @@ peer's answer; MCP answered notifications with an error; a UTF-8 BOM from PowerS
 silently dropped the `initialize` request.
 
 Not done: the v0.4.0 pre-release is not published yet.
+
+### Phase 2 (done by claude 2026-12-07 while Sandra was away; exit not yet ticked by a second agent)
+
+| Exit criterion | Evidence |
+|---|---|
+| Servers stopped: offline, never live | live probe on Goliath 14:15: 13 offline; test `no_entry_can_be_live_from_an_empty_body` |
+| yahboom and open-drone as running today show up/simulated, not live | live probe: both `simulated`; tests with the bodies captured at 12:32 |
+| Motion without confirm holds for every adapter | honesty_tests and registry_dispatch_tests; no test sends motion |
+| Registry tests at least 15 more | HAL 9 to 22, core +5 registry/audit dispatch tests, audit unit tests 5, fleet UI 2 |
+| Test count | `cargo test --workspace`: 71 passed, 1 ignored |
+
+Deviations from the plan:
+
+- 2.3 said "start each server and save its real health body". Not done: Sandra was away and
+  starting ten servers unattended was not worth the risk. The rules for the 13 servers that
+  were not running come from reading their source (route handlers and `sim_status` /
+  `ros_status`). peers.toml says so. To do: run each server once and add its body as a test.
+- Added a `sensor` kind (lidar-mcp) and a `degraded` state (simulator engine missing, ROS
+  absent), beyond the plan's four kinds and five states.
+- The studio window was not opened; the Fleet workspace is checked by tests and clippy only.
+  Contrast is tested numerically (every state colour at least 4.5:1 on egui and studio themes).
+
+Found on the way: loona-mcp's `loona_connected` only means an IP is configured, so the Loona
+card is no longer shown live from it; a twist to a robot without a motion peer used to return
+`success: true, status: SIMULATED` although nothing ran.

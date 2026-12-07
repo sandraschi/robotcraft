@@ -9,6 +9,15 @@ Overhaul Phase 1, hygiene and truth. Plan: `docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_
 - CI on Windows and Ubuntu (fmt, clippy `-D warnings`, tests). Tests 20 to 47 passed, 1 ignored (needs a local Nori URDF).
 - Docs match the code: README first sentence and feature matrix, PRD, TIERED_PLAN, HELP, sub-guides, in-app Help. Em dashes removed. License field is `MIT OR Apache-2.0`. Trunk renamed `master` to `main`.
 
+Overhaul Phase 2, peer registry:
+
+- `peers.toml` registry of 15 robotics servers (the five peers plus robotics, ros, gazebo, mujoco, unitree, bumi, nori, limx, teleoperator, lidar) with states disabled, offline, up, degraded, simulated, live. A user `peers.toml` replaces, adds or hides entries; `ROBOTCRAFT_<ID>_URL` still overrides.
+- Fleet workspace in the studio (background probe every 5 s, per-peer page with whitelisted reads and state history). CLI `peers`, `peer`, `peer-get`, `audit`. MCP `peer_detail`, `peer_get`, `audit_log` (21 tools).
+- Persistent audit log in `robotcraft.db`: every gated or stop command, held ones too, and peer state changes.
+- E-stop goes to every registry peer with an e-stop path. Boomy motion is refused while teleoperator-mcp reports a claim.
+- A twist to a robot without a motion peer returns `not_implemented` instead of a fake `SIMULATED`. Loona is never shown live from loona-mcp's configured IP.
+- Tests 47 to 71 passed, 1 ignored.
+
 # 0.3.0 (released 2026-11-13)
 
 As in `CHANGELOG_LATEST.md` at tag `v0.3.0`, which the published binaries were built from:

@@ -94,7 +94,7 @@ robotcraft-cli estop --reason "operator halt"
 
 Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
-- **Tools (18):** `robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+- **Tools (21):** `robot_status`, `peer_detail`, `peer_get`, `audit_log`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
 - **Notifications** (requests without an `id`, such as `notifications/initialized`) get no response, as JSON-RPC requires.
 - **Resources:** `resources/list` and `resources/read` expose the bundled skills under `robotcraft://skills/<id>` (`text/markdown`).
 
@@ -112,7 +112,9 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 ## 5. Common Pitfalls & Safety
 
 1. **Actuator Tele-Op Confirm Gate:** `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, `strafe_right`, and non-zero `TeleopTwist` commands for Yahboom **never** move hardware unless `confirm` is `true`.
-2. **Emergency Stop Always Bypasses Confirm:** `robot_estop`, `robotcraft-cli estop`, the red **EMERGENCY STOP** button, `yahboom_call` with `stop`/`stop_all`, and a zero twist `(0, 0, 0)` immediately post `POST /api/v1/stop_all` to `yahboom-mcp` with no confirmation gate. `robot_estop` reports `success: true` only when yahboom-mcp acknowledged; check `acknowledged_by`. Other robots have no live peer to stop yet.
+2. **Emergency Stop Always Bypasses Confirm:** `robot_estop`, `robotcraft-cli estop`, the red **EMERGENCY STOP** button, `yahboom_call` with `stop`/`stop_all`, and a zero twist `(0, 0, 0)` immediately post `POST /api/v1/stop_all` to `yahboom-mcp` with no confirmation gate. `robot_estop` goes to every registry peer with an e-stop path (yahboom-mcp, open-drone-mcp, bumi-mcp, norirobotics-mcp, teleoperator-mcp) and reports `success: true` only when at least one acknowledged; check `acknowledged_by`.
+3. **Teleoperator Claims:** while teleoperator-mcp reports a claim on Boomy, confirmed motion from RobotCraft is refused (`refused: claimed`, `claimed_by`).
+4. **Audit Log:** every gated or stop command, including held ones, is written to `robotcraft.db` in the data dir (`robotcraft-cli audit`, MCP `audit_log`). `ROBOTCRAFT_DB` points it elsewhere.
 3. **VLA Whitelist & Weight Downloads:** Only whitelisted `(tool, operation)` pairs are forwarded (`vla_wall`, `vla_xvla`, `vla_weights`, `vla_world_model`). `vla_training` and `vla_agentic_workflow` are rejected locally. `vla_weights` `download` requires `confirm: true` (sends `X-VLA-Confirm: 1`).
 4. **Joint Limits & Reachability Sphere:** URDF sliders clamp values to `[lower, upper]` (or `[-pi, pi]`). Target coordinates outside `0.10 m <= d <= 0.85 m` fail `validate_target_pose` to prevent self-collision or over-extension.
 5. **Peer Timeouts & Fixture Confusion:** `ureq` uses `400 ms` connect and `1500 ms` read timeouts. Always check `"live": true` and `"source": "yahboom-mcp"` before assuming telemetry comes from physical hardware; `"source": "studio-fixture"` is simulated fallback data.
@@ -143,5 +145,6 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 | `isaac-mcp` (`:11049`) | Owns Isaac Sim health, scene catalog, and headless job execution. | RobotCraft probes scenes and starts confirmed jobs; not a live 3D twin. |
 | `norirobotics-mcp` | Provides Nori A3 `nori.expanded.urdf`, STEP/STL printables, and GLB assets. | Read-only URDF consumption via `ROBOTCRAFT_NORI_URDF` or the `nori_urdf` setting. |
 | `rust-saschirob-mcp` | Archived 2026-12-04. Provided Saschibot P6 DXF/SVG/STL fabrication plans. | Referenced in `GetRobotCadPlan` metadata until the assets are copied into robotcraft. |
-| `databasecraft` | Provides `databasecraft-store` (git dependency pinned to a commit). | Opened in memory and not used yet; the persistent audit log is planned. |
+| `databasecraft` | Provides `databasecraft-store` (git dependency pinned to a commit). | Holds the audit log and peer state history in `robotcraft.db`. |
+| Other robotics servers | robotics-mcp, ros-mcp, gazebo-mcp, mujoco-mcp, unitree-mcp, bumi-mcp, norirobotics-mcp, limx-robotics-mcp, teleoperator-mcp, lidar-mcp. | In the peer registry (`peers.toml`): health, whitelisted reads, e-stop where they have one. Fleet workspace, `robotcraft-cli peers`, MCP `peer_detail`. |
 | `cadcraft` / `celcraft` | Sibling Storytold Craft workstations (CAD fabrication / 2D cel animation). | Share the Craft Menu Bar, Help Center, and CLI/MCP `--smoke` standard. |

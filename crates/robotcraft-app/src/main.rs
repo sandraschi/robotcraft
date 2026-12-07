@@ -192,7 +192,7 @@ impl RobotCraftGui {
         ));
         self.workflow_result = Some(res);
         self.status_message =
-            format!("Dispatched AI Workflow '{wf_type}' for {id} in virtual space");
+            format!("Canned workflow '{wf_type}' for {id}: keyframes only, nothing sent to a robot or simulator");
 
         match wf_type {
             "explore_and_map" => {
@@ -1554,7 +1554,7 @@ impl eframe::App for RobotCraftGui {
             }
             ActiveWorkspace::AiWorkflows => {
                 ui.heading("🧠 AI Motion & Trajectory Workflows");
-                ui.label("Autonomous motion planning in virtual space with collision avoidance and joint kinematic profiles.");
+                ui.label("Canned keyframe workflows. No planner runs and nothing is sent to a robot or simulator; the browser viewer (Open WebGL Three.js Studio) animates them.");
                 ui.separator();
 
                 ui.horizontal(|ui| {

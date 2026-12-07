@@ -32,7 +32,7 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 - [x] `robotcraft-cli`. Output is JSON. There is no `--json` flag.
 - [x] Stdio MCP `2026-07-28` (`--mcp`). Eighteen tools, including `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, and `robotcraft_skill_read`.
 - [x] HTTP peers in `robotcraft-hal`: `yahboom-mcp` `:10892`, `loona-mcp` `:11069`, `vla-mcp` `:11024`, `isaac-mcp` `:11049`, `open-drone-mcp` `:11222` (health probe only).
-- [ ] Data-driven peer registry for the robotics fleet (overhaul plan Phase 2).
+- [x] Data-driven peer registry for the robotics fleet (overhaul plan Phase 2): 15 servers, audit log, claim gate, e-stop fan-out.
 - [ ] MuJoCo and Gazebo clients. Isaac is health, scenes, and a confirmed job start.
 - [x] Desktop `--smoke` runs status and exits. It does not open a window.
 

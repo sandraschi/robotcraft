@@ -9,7 +9,7 @@
 
 > **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.pdf) ([source files](docs/booklet/)).
 >
-> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 18-Tool MCP](docs/04_cli_and_mcp.md)
+> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 21-Tool MCP](docs/04_cli_and_mcp.md)
 
 ## Install
 
@@ -42,7 +42,9 @@ Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crat
 | `vla-mcp` | `http://127.0.0.1:11024` | `GET /api/health`, `GET /api/v1/status`, `GET /api/v1/tools`, `GET /api/v1/fleet`, `GET /api/v1/dataset/episodes`, `POST /api/v1/control/{tool}` |
 | `isaac-mcp` | `http://127.0.0.1:11049` | `GET /api/health`, `GET /api/scenes`, `POST /api/jobs/start` (confirm) |
 | `loona-mcp` | `http://127.0.0.1:11069` | `GET /health`, `GET /api/status`, `POST /api/tools/{tool}/call` |
-| `open-drone-mcp` | `http://127.0.0.1:11222` | `GET /api/health` (probe and telemetry status only; no flight commands) |
+| `open-drone-mcp` | `http://127.0.0.1:11222` | `GET /api/health`, whitelisted reads, `POST /api/emergency-stop` (e-stop only; no flight commands) |
+
+These five have typed adapters. Ten more servers are in the registry (`crates/robotcraft-hal/peers.toml`) with health, whitelisted reads and, where they have one, e-stop: robotics-mcp `:11199`, ros-mcp `:11050`, gazebo-mcp `:10991`, mujoco-mcp `:11046`, unitree-mcp `:11052`, bumi-mcp `:10774`, norirobotics-mcp `:11970`, limx-robotics-mcp `:11044`, teleoperator-mcp `:10901`, lidar-mcp `:11228`. A user `peers.toml` (config dir, or `ROBOTCRAFT_PEERS_FILE`) replaces, adds or hides entries; `ROBOTCRAFT_<ID>_URL` overrides one base URL.
 
 Disable a peer with `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, `ROBOTCRAFT_ISAAC_URL=off`, `ROBOTCRAFT_LOONA_URL=off`, or `ROBOTCRAFT_OPEN_DRONE_URL=off`. Any other value replaces the base URL (no trailing slash required).
 
@@ -66,6 +68,9 @@ robots
 telemetry yahboom_rover
 teleop --robot yahboom_rover --x 0.2 --confirm
 peers
+peer mujoco
+peer-get ros topics
+audit --limit 20
 yahboom read_all
 yahboom forward --confirm
 loona loona_probe scan_lan
@@ -85,7 +90,7 @@ estop --reason "operator halt"
 
 ## MCP tools
 
-`robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
 
 ## Studio
 
@@ -98,9 +103,12 @@ estop --reason "operator halt"
 | Command bus shared by CLI, MCP and studio | Implemented | `robotcraft_core::dispatch` |
 | Yahboom (Boomy) telemetry, confirm-gated motion, stop | Implemented | live only when yahboom-mcp reports `status: live`; never run against hardware in CI |
 | Loona, VLA, Isaac peers | Implemented | probe and whitelisted calls; Isaac is a confirmed job start, not a twin |
-| open-drone peer | Partial | health probe only; no flight commands |
-| E-stop | Partial | reaches yahboom-mcp only; fan-out to other peers is planned |
-| Data-driven peer registry for the whole fleet | Planned | [overhaul plan](docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md) Phase 2 |
+| open-drone peer | Partial | health, reads, e-stop; no flight commands |
+| E-stop | Implemented | sent to every registry peer with an e-stop path (yahboom, open-drone, bumi, nori, teleoperator); success only with an acknowledgement |
+| Data-driven peer registry for the whole fleet | Implemented | 15 servers in `crates/robotcraft-hal/peers.toml`; states disabled, offline, up, degraded, simulated, live; health shapes for 13 read from source, not yet checked live |
+| Fleet workspace (egui), `peers` / `peer` / `peer-get` (CLI), `peer_detail` / `peer_get` (MCP) | Implemented | reads are a whitelist of GETs; no generic POST |
+| Teleoperator claim gate | Implemented | Boomy motion refused while teleoperator-mcp reports a claim |
+| Persistent audit log | Implemented | `robotcraft.db` in the data dir; every gated or stop command, held ones too; peer state changes (30 days) |
 | URDF loading and link posing | Implemented | any URDF by path; meshes not loaded |
 | URDF meshes (STL/GLB) | Planned | Phase 3 |
 | Planar forward kinematics, reach sphere | Implemented | |
@@ -111,7 +119,6 @@ estop --reason "operator halt"
 | MuJoCo simulation via mujoco-mcp | Planned | Phase 3 |
 | Gazebo simulation via gazebo-mcp | Planned | later; Gazebo is installed in WSL only |
 | Boomy hardware-in-the-loop check | Planned | Phase 3 |
-| Persistent audit log (databasecraft-store) | Planned | Phase 2; the store is opened in memory and unused today |
 | 8-menu craft bar, Help center, Ctrl+Wheel zoom | Implemented | |
 | CI (fmt, clippy, test on Windows and Ubuntu) | Implemented | `.github/workflows/ci.yml` |
 
