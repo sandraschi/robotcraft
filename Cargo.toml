@@ -23,4 +23,5 @@ egui = "0.37"
 chrono = { version = "0.4", features = ["serde"] }
 ureq = { version = "2.12", default-features = false, features = ["json"] }
 roxmltree = "0.20"
-databasecraft-store = { path = "../databasecraft/crates/databasecraft-store" }
+# Pinned to a commit: databasecraft's newest tag (v0.5.0) lags the crate version (0.7.0).
+databasecraft-store = { git = "https://github.com/sandraschi/databasecraft", rev = "ac9f997ad8bfd9b803d61ac1a8885014d3923c18" }

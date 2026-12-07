@@ -826,6 +826,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 [[package]]
 name = "databasecraft-store"
 version = "0.7.0"
+source = "git+https://github.com/sandraschi/databasecraft?rev=ac9f997ad8bfd9b803d61ac1a8885014d3923c18#ac9f997ad8bfd9b803d61ac1a8885014d3923c18"
 dependencies = [
  "chrono",
  "rusqlite",
