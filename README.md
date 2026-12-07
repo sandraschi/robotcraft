@@ -9,7 +9,7 @@
 
 > **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.pdf) ([source files](docs/booklet/)).
 >
-> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 21-Tool MCP](docs/04_cli_and_mcp.md)
+> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 23-Tool MCP](docs/04_cli_and_mcp.md)
 
 ## Install
 
@@ -71,6 +71,9 @@ peers
 peer mujoco
 peer-get ros topics
 audit --limit 20
+saschibot-spec lift
+sim-step --seconds 2 --confirm
+hil-boomy
 yahboom read_all
 yahboom forward --confirm
 loona loona_probe scan_lan
@@ -90,7 +93,7 @@ estop --reason "operator halt"
 
 ## MCP tools
 
-`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
 
 ## Studio
 
@@ -110,15 +113,17 @@ estop --reason "operator halt"
 | Teleoperator claim gate | Implemented | Boomy motion refused while teleoperator-mcp reports a claim |
 | Persistent audit log | Implemented | `robotcraft.db` in the data dir; every gated or stop command, held ones too; peer state changes (30 days) |
 | URDF loading and link posing | Implemented | any URDF by path; meshes not loaded |
-| URDF meshes (STL/GLB) | Planned | Phase 3 |
+| Saschibot URDF (built in) with telescoping mast, CAD plan on ingested assets, design spec | Implemented | `assets/saschibot/` from the archived rust-saschirob-mcp; `saschibot_spec` |
+| Workflow preview in the 3D viewport | Implemented | canned keyframes on the URDF joints, banner says not executed; Saschibot has mast up/down and dance |
+| URDF meshes (STL/GLB) | Planned | Phase 3.5; crates: urdf-rs 0.10, k 0.32, mesh-loader |
 | Planar forward kinematics, reach sphere | Implemented | |
 | Numerical IK, RRT* | Planned | |
 | 2D LIDAR patrol dojo, A*, doorway check | Implemented | simulated rays on a fixed floorplan |
 | AI motion workflows | Partial | canned keyframes, labelled `executed: false` |
 | Fixtures for Saschibot, Nori A3, Bumi, Unitree, CraftArm | Implemented | labelled `studio-fixture`, no invented state |
-| MuJoCo simulation via mujoco-mcp | Planned | Phase 3 |
+| MuJoCo simulation via mujoco-mcp | Implemented | `sim_step`: Saschibot MJCF loaded, run, pose read, job stopped; confirm-gated; mujoco-mcp on the same machine |
 | Gazebo simulation via gazebo-mcp | Planned | later; Gazebo is installed in WSL only |
-| Boomy hardware-in-the-loop check | Planned | Phase 3 |
+| Boomy hardware-in-the-loop check | Partial | `robotcraft-cli hil-boomy` built; not yet run against the robot (bridge was down) |
 | 8-menu craft bar, Help center, Ctrl+Wheel zoom | Implemented | |
 | CI (fmt, clippy, test on Windows and Ubuntu) | Implemented | `.github/workflows/ci.yml` |
 

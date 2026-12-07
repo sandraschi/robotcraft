@@ -18,6 +18,16 @@ Overhaul Phase 2, peer registry:
 - A twist to a robot without a motion peer returns `not_implemented` instead of a fake `SIMULATED`. Loona is never shown live from loona-mcp's configured IP.
 - Tests 47 to 71 passed, 1 ignored.
 
+Overhaul Phase 3, depth (3.5 meshes still open):
+
+- Saschibot ingested from the archived rust-saschirob-mcp: fabrication pack, URDF, GLB, BOM and makerspace plans to `assets/saschibot/`, MuJoCo/Godot/Unity/Overte/viewer to `simulation/saschibot/`, docs to `docs/saschibot/` (provenance file; em dashes and machine paths normalised). The CAD plan points at these files.
+- Saschibot is posed from its built-in URDF, telescoping mast included. `saschibot_spec` serves the design data (labelled design-spec).
+- Workflow preview: canned keyframes play on the URDF in the 3D viewport under a "not executed" banner. New Saschibot workflows: mast up/down, dance.
+- `sim_step`: the Saschibot MJCF runs in mujoco-mcp and returns its pose (needs mujoco-mcp 8b7dc42 for models with sensors).
+- `hil-boomy`: interactive Boomy check, refuses unless the robot is live.
+- Bumi and Nori A3 telemetry says "no hardware yet".
+- Tests 71 to 95 passed, 2 ignored (Nori file, live MuJoCo).
+
 # 0.3.0 (released 2026-11-13)
 
 As in `CHANGELOG_LATEST.md` at tag `v0.3.0`, which the published binaries were built from:

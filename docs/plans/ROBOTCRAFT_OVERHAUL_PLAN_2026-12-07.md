@@ -318,3 +318,17 @@ Deviations from the plan:
 Found on the way: loona-mcp's `loona_connected` only means an IP is configured, so the Loona
 card is no longer shown live from it; a twist to a robot without a motion peer used to return
 `success: true, status: SIMULATED` although nothing ran.
+
+### Phase 3 (claude, 2026-12-07 23:53 to 2026-12-08 00:10; 3.5 open; exit not yet ticked by a second agent)
+
+| Step | State | Evidence |
+|---|---|---|
+| 3.1 Saschibot ingest | done | 115 files from rust-saschirob-mcp a1a4d4c (fabrication, models incl. URDF/GLB, all sims, docs); Vredeman palace CAD left out; `saschibot_assets_tests` checks all 16 CAD plan paths; servo tools not ported (transport), `*_status` ported as `saschibot_spec` |
+| 3.2 MuJoCo end to end | done | `sim_step` live on Goliath: 2 s requested, 1235 steps, base pose returned, job stopped; ignored test passes here. Required fixing mujoco-mcp (8b7dc42): its runner crashed on any model with sensors |
+| 3.3 Boomy HIL | built, not run | `hil-boomy` refused tonight (yahboom bridge down), as designed. Needs Sandra with Boomy powered |
+| 3.4 Bumi / Nori labels | done | fixture telemetry `hardware: absent`, note "no ... hardware yet"; test |
+| 3.5 Nori meshes / crates | open | crates.io 2026-12-08: urdf-rs 0.10.1, k 0.32.0, stl_io 0.11.1, gltf 1.4.1, mesh-loader 0.1.13. Needs link orientations (today's LinkPose has position only), so moving to urdf-rs + k comes first |
+| 3.6 Workflow preview | done (studio) | keyframes on URDF joints; Saschibot mast up/down and dance; test drives the preview headless. The browser viewer still runs its own sine loops |
+
+Also found: the retirement ingest map missed `models/` (Saschibot URDF, GLB, BOM); fixed in the lineage doc.
+Tests: 95 passed, 2 ignored. No window opened in this phase either.
