@@ -72,6 +72,11 @@ enum Commands {
     Peer { id: String },
     /// GET one of a peer's whitelisted read paths (see `peer <id>` for the names)
     PeerGet { id: String, read: String },
+    /// Saschibot design data: arm, lift, base, head, dock, gripper, bom, makerspace or all
+    SaschibotSpec {
+        #[arg(default_value = "all")]
+        subsystem: String,
+    },
     /// Newest entries of the persistent audit log of gated and stop commands
     Audit {
         #[arg(long, default_value_t = 20)]
@@ -244,6 +249,10 @@ fn main() {
         }
         Some(Commands::PeerGet { id, read }) => {
             let res = rt.block_on(dispatch(Command::PeerGet { id, read }, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::SaschibotSpec { subsystem }) => {
+            let res = rt.block_on(dispatch(Command::SaschibotSpec { subsystem }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         Some(Commands::Audit { limit }) => {
@@ -450,6 +459,11 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                         "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "read": { "type": "string" } }, "required": ["id", "read"] }
                     },
                     {
+                        "name": "saschibot_spec",
+                        "description": "Saschibot design data (not telemetry; no hardware exists yet): arm, lift, base, head, dock, gripper, bom, makerspace or all.",
+                        "inputSchema": { "type": "object", "properties": { "subsystem": { "type": "string", "enum": ["all", "arm", "lift", "base", "head", "dock", "gripper", "bom", "makerspace"] } } }
+                    },
+                    {
                         "name": "audit_log",
                         "description": "Newest entries of the persistent audit log: every gated or stop command, including ones a gate held.",
                         "inputSchema": { "type": "object", "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 500 } } }
@@ -636,6 +650,10 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                 "audit_log" => {
                     let limit = args["limit"].as_u64().unwrap_or(20) as usize;
                     rt.block_on(dispatch(Command::AuditLog { limit }, store))
+                }
+                "saschibot_spec" => {
+                    let subsystem = args["subsystem"].as_str().unwrap_or("all").to_string();
+                    rt.block_on(dispatch(Command::SaschibotSpec { subsystem }, store))
                 }
                 "robot_list" => rt.block_on(dispatch(Command::ListRobots, store)),
                 "robot_telemetry" => {
@@ -882,7 +900,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_list_has_the_documented_twenty_one() {
+    fn tools_list_has_the_documented_twenty_two() {
         let (rt, store) = rt_and_store();
         let resp = handle_request(
             &rt,
@@ -896,7 +914,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 21, "{names:?}");
+        assert_eq!(names.len(), 22, "{names:?}");
         for expected in [
             "robot_status",
             "robot_teleop",
@@ -910,6 +928,7 @@ mod tests {
             "peer_detail",
             "peer_get",
             "audit_log",
+            "saschibot_spec",
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }

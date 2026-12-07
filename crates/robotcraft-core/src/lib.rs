@@ -11,7 +11,9 @@
 pub mod audit;
 pub mod dojo2d;
 pub mod i18n;
+pub mod keyframes;
 pub mod kinematics;
+pub mod saschibot;
 pub mod settings;
 pub mod skills;
 pub mod urdf;
@@ -138,6 +140,10 @@ pub enum Command {
     AuditLog {
         limit: usize,
     },
+    /// Saschibot design data (arm, lift, base, head, dock, gripper, bom, makerspace, all).
+    SaschibotSpec {
+        subsystem: String,
+    },
 }
 
 /// The command bus. Gated and stop commands are written to the audit log, whatever the result.
@@ -239,23 +245,28 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
                     "success": true,
                     "robot_id": "saschibot",
                     "cad_type": "URDF_DXF_SVG_STL",
-                    "base_deck": "dxf_svg/01_base_deck_680x540mm.svg (profiles: 18, 680x540mm)",
-                    "flange_plate": "dxf_svg/02_column_pedestal_flange_280x280mm.svg",
-                    "visor_bezel": "dxf_svg/03_head_visor_bezel_180x110mm.svg",
-                    "dock_plate": "dxf_svg/04_dock_pad_and_tag_plate_600x600mm.svg (600x600mm)",
+                    "asset_root": "assets/saschibot/fabrication",
+                    "paths_relative_to": "robotcraft repository root",
+                    "urdf_path": saschibot::URDF_REPO_PATH,
+                    "urdf_builtin": saschibot::BUILTIN_URDF_PATH,
+                    "glb": "assets/saschibot/models/gltf/saschirob.glb",
+                    "base_deck": "assets/saschibot/fabrication/dxf_svg/01_base_deck_680x540mm.svg",
+                    "flange_plate": "assets/saschibot/fabrication/dxf_svg/02_column_pedestal_flange_280x280mm.svg",
+                    "visor_bezel": "assets/saschibot/fabrication/dxf_svg/03_head_visor_bezel_180x110mm.svg",
+                    "dock_plate": "assets/saschibot/fabrication/dxf_svg/04_dock_pad_and_tag_plate_600x600mm.svg",
                     "stl_parts": [
-                        "stl/01_sts3215_bench_test_mount.stl",
-                        "stl/02_robonine_parallel_gripper_base.stl",
-                        "stl/03_robonine_parallel_finger_pair.stl",
-                        "stl/04_landscape_head_shell_130x210x150mm.stl",
-                        "stl/05_wheel_arch_fender_200mm.stl",
-                        "stl/06_column_pinch_guard_collar.stl",
-                        "stl/07_front_anti_tip_horn_pair.stl",
-                        "stl/08_wrist_micro_cam_ring_mount.stl",
-                        "stl/09_base_modular_caddy_receiver_bracket_pair.stl",
-                        "stl/10_easy_grip_tool_and_spray_adapter.stl"
+                        "assets/saschibot/fabrication/stl/01_sts3215_bench_test_mount.stl",
+                        "assets/saschibot/fabrication/stl/02_robonine_parallel_gripper_base.stl",
+                        "assets/saschibot/fabrication/stl/03_robonine_parallel_finger_pair.stl",
+                        "assets/saschibot/fabrication/stl/04_landscape_head_shell_130x210x150mm.stl",
+                        "assets/saschibot/fabrication/stl/05_wheel_arch_fender_200mm.stl",
+                        "assets/saschibot/fabrication/stl/06_column_pinch_guard_collar.stl",
+                        "assets/saschibot/fabrication/stl/07_front_anti_tip_horn_pair.stl",
+                        "assets/saschibot/fabrication/stl/08_wrist_micro_cam_ring_mount.stl",
+                        "assets/saschibot/fabrication/stl/09_base_modular_caddy_receiver_bracket_pair.stl",
+                        "assets/saschibot/fabrication/stl/10_easy_grip_tool_and_spray_adapter.stl"
                     ],
-                    "source_repo": "rust-saschirob-mcp/models/fabrication"
+                    "source_repo": "rust-saschirob-mcp (archived) a1a4d4c; see assets/saschibot/PROVENANCE.md"
                 })
             }
             "nori_a3" | "nori" | "norirobotics" => {
@@ -335,27 +346,59 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
         } => {
             let robot = robot_id.to_lowercase();
             let trajectory = match (robot.as_str(), workflow_type.as_str()) {
-                ("saschibot" | "saschi", "wave_and_greet") => {
+                ("saschibot" | "saschi" | "saschirob", "wave_and_greet") => {
                     json!({
                         "workflow": "wave_and_greet",
+                        "channels": "Saschibot URDF joints (rad, m) plus base_x, base_y, base_yaw",
                         "keyframes": [
-                            { "t_sec": 0.0, "left_shoulder_lift": 0.0, "left_elbow": 0.0, "wrist": 0.0, "base_x": 0.0, "base_y": 0.0 },
-                            { "t_sec": 1.0, "left_shoulder_lift": 0.8, "left_elbow": -1.2, "wrist": 0.3, "base_x": 0.0, "base_y": 0.0 },
-                            { "t_sec": 1.5, "left_shoulder_lift": 0.8, "left_elbow": -1.2, "wrist": -0.3, "base_x": 0.0, "base_y": 0.0 },
-                            { "t_sec": 2.0, "left_shoulder_lift": 0.8, "left_elbow": -1.2, "wrist": 0.3, "base_x": 0.0, "base_y": 0.0 },
-                            { "t_sec": 3.0, "left_shoulder_lift": 0.0, "left_elbow": 0.0, "wrist": 0.0, "base_x": 0.0, "base_y": 0.0 }
+                            { "t_sec": 0.0, "left_shoulder_lift": 0.0, "left_elbow": 0.0, "left_wrist_roll": 0.0, "base_x": 0.0, "base_y": 0.0 },
+                            { "t_sec": 1.0, "left_shoulder_lift": -1.3, "left_elbow": 1.2, "left_wrist_roll": 0.4, "base_x": 0.0, "base_y": 0.0 },
+                            { "t_sec": 1.5, "left_shoulder_lift": -1.3, "left_elbow": 1.2, "left_wrist_roll": -0.4, "base_x": 0.0, "base_y": 0.0 },
+                            { "t_sec": 2.0, "left_shoulder_lift": -1.3, "left_elbow": 1.2, "left_wrist_roll": 0.4, "base_x": 0.0, "base_y": 0.0 },
+                            { "t_sec": 2.5, "left_shoulder_lift": -1.3, "left_elbow": 1.2, "left_wrist_roll": -0.4, "base_x": 0.0, "base_y": 0.0 },
+                            { "t_sec": 3.5, "left_shoulder_lift": 0.0, "left_elbow": 0.0, "left_wrist_roll": 0.0, "base_x": 0.0, "base_y": 0.0 }
                         ],
                         "summary": "Canned keyframes for a left-arm wave. Not executed on any robot or simulator."
                     })
                 }
-                ("saschibot" | "saschi", "bimanual_caddy_pickup") => {
+                ("saschibot" | "saschi" | "saschirob", "mast_up_down") => {
+                    json!({
+                        "workflow": "mast_up_down",
+                        "channels": "Saschibot URDF joints (m): lift_stage2 0-0.35, lift_stage3 0-0.70",
+                        "keyframes": [
+                            { "t_sec": 0.0, "lift_stage2": 0.0, "lift_stage3": 0.0 },
+                            { "t_sec": 2.0, "lift_stage2": 0.35, "lift_stage3": 0.35 },
+                            { "t_sec": 3.5, "lift_stage2": 0.35, "lift_stage3": 0.70 },
+                            { "t_sec": 4.5, "lift_stage2": 0.35, "lift_stage3": 0.70 },
+                            { "t_sec": 7.0, "lift_stage2": 0.0, "lift_stage3": 0.0 }
+                        ],
+                        "summary": "Canned keyframes: telescoping mast fully up and back down. Not executed on any robot or simulator."
+                    })
+                }
+                ("saschibot" | "saschi" | "saschirob", "dance") => {
+                    json!({
+                        "workflow": "dance",
+                        "channels": "Saschibot URDF joints (rad, m) plus base_yaw",
+                        "keyframes": [
+                            { "t_sec": 0.0, "base_yaw": 0.0, "lift_stage3": 0.10, "left_shoulder_lift": 0.0, "right_shoulder_lift": 0.0, "left_elbow": 0.0, "right_elbow": 0.0, "left_shoulder_pan": 0.0, "right_shoulder_pan": 0.0 },
+                            { "t_sec": 1.0, "base_yaw": 0.6, "lift_stage3": 0.30, "left_shoulder_lift": -1.2, "right_shoulder_lift": 0.4, "left_elbow": 1.0, "right_elbow": 0.3, "left_shoulder_pan": 0.5, "right_shoulder_pan": -0.2 },
+                            { "t_sec": 2.0, "base_yaw": 0.0, "lift_stage3": 0.10, "left_shoulder_lift": 0.4, "right_shoulder_lift": -1.2, "left_elbow": 0.3, "right_elbow": 1.0, "left_shoulder_pan": 0.2, "right_shoulder_pan": -0.5 },
+                            { "t_sec": 3.0, "base_yaw": -0.6, "lift_stage3": 0.30, "left_shoulder_lift": -1.2, "right_shoulder_lift": 0.4, "left_elbow": 1.0, "right_elbow": 0.3, "left_shoulder_pan": 0.5, "right_shoulder_pan": -0.2 },
+                            { "t_sec": 4.0, "base_yaw": 0.0, "lift_stage3": 0.45, "left_shoulder_lift": -1.4, "right_shoulder_lift": -1.4, "left_elbow": 0.2, "right_elbow": 0.2, "left_shoulder_pan": 0.8, "right_shoulder_pan": -0.8 },
+                            { "t_sec": 5.0, "base_yaw": 0.0, "lift_stage3": 0.10, "left_shoulder_lift": 0.0, "right_shoulder_lift": 0.0, "left_elbow": 0.0, "right_elbow": 0.0, "left_shoulder_pan": 0.0, "right_shoulder_pan": 0.0 }
+                        ],
+                        "summary": "Canned keyframes: base sway, alternating arms, mast bounce. Not executed on any robot or simulator."
+                    })
+                }
+                ("saschibot" | "saschi" | "saschirob", "bimanual_caddy_pickup") => {
                     json!({
                         "workflow": "bimanual_caddy_pickup",
+                        "channels": "Saschibot URDF joints (rad, m) plus base_x",
                         "keyframes": [
-                            { "t_sec": 0.0, "lift_m": 0.0, "arms_pitch": 0.0, "grippers_mm": 84.0, "base_x": 0.0 },
-                            { "t_sec": 1.5, "lift_m": 0.35, "arms_pitch": 0.45, "grippers_mm": 84.0, "base_x": 0.5 },
-                            { "t_sec": 2.5, "lift_m": 0.35, "arms_pitch": 0.45, "grippers_mm": 12.0, "base_x": 0.5 },
-                            { "t_sec": 4.0, "lift_m": 0.20, "arms_pitch": 0.0, "grippers_mm": 12.0, "base_x": 0.0 }
+                            { "t_sec": 0.0, "lift_stage2": 0.0, "lift_stage3": 0.0, "left_shoulder_lift": 0.0, "right_shoulder_lift": 0.0, "left_finger_l": 0.042, "left_finger_r": 0.042, "right_finger_l": 0.042, "right_finger_r": 0.042, "base_x": 0.0 },
+                            { "t_sec": 1.5, "lift_stage2": 0.175, "lift_stage3": 0.35, "left_shoulder_lift": -0.45, "right_shoulder_lift": -0.45, "left_finger_l": 0.042, "left_finger_r": 0.042, "right_finger_l": 0.042, "right_finger_r": 0.042, "base_x": 0.5 },
+                            { "t_sec": 2.5, "lift_stage2": 0.175, "lift_stage3": 0.35, "left_shoulder_lift": -0.45, "right_shoulder_lift": -0.45, "left_finger_l": 0.006, "left_finger_r": 0.006, "right_finger_l": 0.006, "right_finger_r": 0.006, "base_x": 0.5 },
+                            { "t_sec": 4.0, "lift_stage2": 0.10, "lift_stage3": 0.20, "left_shoulder_lift": 0.0, "right_shoulder_lift": 0.0, "left_finger_l": 0.006, "left_finger_r": 0.006, "right_finger_l": 0.006, "right_finger_r": 0.006, "base_x": 0.0 }
                         ],
                         "summary": "Canned keyframes for a mast lift, base advance and gripper close around a caddy. Not executed on any robot or simulator."
                     })
@@ -443,6 +486,7 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
             }
         }
         Command::EmergencyStop { reason } => emergency_stop_all(&reason),
+        Command::SaschibotSpec { subsystem } => saschibot::spec(&subsystem),
         Command::PeerDetail { id } => peer_detail(&id, store),
         Command::PeerGet { id, read } => peer_get(&id, &read),
         Command::AuditLog { limit } => match audit::recent(store, limit) {
@@ -1108,6 +1152,27 @@ fn dispatch_vla_call(
 }
 
 fn urdf_pose_response(path: &str, joints: &[(String, f32)]) -> Value {
+    if path.trim() == saschibot::BUILTIN_URDF_PATH {
+        return match urdf::parse_urdf(saschibot::URDF) {
+            Ok(model) => {
+                let links = urdf::pose_links(&model, joints);
+                let movable = urdf::movable_joints(&model, joints);
+                json!({
+                    "success": true,
+                    "source": "urdf",
+                    "path": saschibot::BUILTIN_URDF_PATH,
+                    "repo_path": saschibot::URDF_REPO_PATH,
+                    "robot": model.name,
+                    "link_count": links.len(),
+                    "links": links,
+                    "joints": movable
+                })
+            }
+            Err(err) => {
+                json!({ "success": false, "source": "urdf", "path": saschibot::BUILTIN_URDF_PATH, "error": err })
+            }
+        };
+    }
     let resolved = if path.trim().is_empty() {
         match urdf::default_nori_urdf() {
             Some(path) => path,

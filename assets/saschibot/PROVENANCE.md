@@ -14,9 +14,9 @@ commit `a1a4d4c`), as listed under "planned, not copied yet" in
 Changes made while copying (fleet rules), nothing else edited:
 
 - the em dash character was replaced by a hyphen in 24 text files;
-- machine paths in 9 docs were rewritten: `file:///D:/Dev/repos/<repo>` links point to
-  `https://github.com/sandraschi/<repo>`, and a leading `D:\Dev\repos\` was dropped so the
-  path reads repo-relative.
+- machine paths in 9 docs were rewritten: local `file://` links into the author's repos
+  folder now point to `https://github.com/sandraschi/<repo>`, and the author's drive prefix
+  was dropped so each path reads repo-relative.
 
 Not copied:
 
