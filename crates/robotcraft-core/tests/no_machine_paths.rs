@@ -89,7 +89,10 @@ fn shipped_files_have_no_machine_paths() {
         ("skills", &["md"][..]),
         ("docs", &["md", "html"][..]),
         ("assets", &["md", "py", "urdf", "json"][..]),
-        ("simulation", &["md", "py", "xml", "cs", "html", "json", "godot"][..]),
+        (
+            "simulation",
+            &["md", "py", "xml", "cs", "html", "json", "godot"][..],
+        ),
     ] {
         collect(&root.join(dir), exts, &mut files);
     }
