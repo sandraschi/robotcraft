@@ -1,6 +1,6 @@
-# RobotCraft — Operator & Developer Help Guide
+# RobotCraft - Operator & Developer Help Guide
 
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Control Port Label:** `14116` (status identifier; RobotCraft does not bind a listening TCP socket on `14116`)  
 **Architecture:** 4-crate Rust workspace (`robotcraft-core`, `robotcraft-hal`, `robotcraft-mcp`, `robotcraft-app`)  
 **License:** MIT OR Apache-2.0  
@@ -9,12 +9,12 @@
 
 ## 1. What RobotCraft Is & Does + Get Started
 
-**RobotCraft** is the embodied intelligence studio and universal robotics operating workstation for the `sandraschi` fleet. Rather than reimplementing hardware drivers inside the studio, RobotCraft sits in front of sibling fleet servers and unifies:
+**RobotCraft** is the robotics studio and cockpit in front of the `sandraschi` robotics MCP fleet. Rather than reimplementing hardware drivers inside the studio, RobotCraft sits in front of sibling fleet servers and unifies:
 
-- **Live & Fixture Telemetry** across 6 robot platforms (`saschibot`, `nori_a3`, `noetix_bumi`, `unitree_go2`, `yahboom_rover`, `craftarm_6dof`).
-- **URDF Link Posing** (`robotcraft-core::urdf`) for Nori's expanded URDF or any custom URDF via `ROBOTCRAFT_NORI_URDF`.
+- **Live & Fixture Telemetry** across 8 robot platforms (`saschibot`, `nori_a3`, `noetix_bumi`, `loona_petbot`, `unitree_go2`, `yahboom_rover`, `craftarm_6dof`, `tello_class_aerial`).
+- **URDF Link Posing** (`robotcraft-core::urdf`) for any URDF: pass a path, set `ROBOTCRAFT_NORI_URDF`, or choose one with File > Open URDF... (stored as the `nori_urdf` user setting).
 - **Planar Forward Kinematics & Reachability Sphere** (`robotcraft-core::kinematics`).
-- **Confirm-Gated Actuation & Simulation Bridges** (`robotcraft-hal::peers`) to `yahboom-mcp` (`:10892`), `vla-mcp` (`:11024`), and `isaac-mcp` (`:11049`).
+- **Confirm-Gated Actuation & Simulation Bridges** (`robotcraft-hal::peers`) to `yahboom-mcp` (`:10892`), `loona-mcp` (`:11069`), `vla-mcp` (`:11024`), and `isaac-mcp` (`:11049`), plus a health probe of `open-drone-mcp` (`:11222`).
 
 ### 5-Step First-Run Tour
 
@@ -32,7 +32,7 @@
 
 | Module / Function | Behavior & Exact Bounds |
 |---|---|
-| `urdf::load_urdf_file` / `pose_links` | Parses `<robot>` XML via `roxmltree`, keeps `revolute`, `continuous`, and `prismatic` joints, walks from `base_footprint` or `base_link` (512-node cycle guard), and clamps joint angles to `[lower, upper]` (or `[-pi, pi]` for `continuous`/unbounded joints). Default path: `D:\Dev\repos\norirobotics-mcp\models\nori_description\urdf\nori.expanded.urdf` (override with `ROBOTCRAFT_NORI_URDF`). Mesh STLs/GLBs are **not** loaded; mesh-only links fall back to `<collision>` boxes or a `4 cm` (`0.04 m`) cube. |
+| `urdf::load_urdf_file` / `pose_links` | Parses `<robot>` XML via `roxmltree`, keeps `revolute`, `continuous`, and `prismatic` joints, walks from `base_footprint` or `base_link` (512-node cycle guard), and clamps joint angles to `[lower, upper]` (or `[-pi, pi]` for `continuous`/unbounded joints). No built-in default path: with no path given it uses `ROBOTCRAFT_NORI_URDF`, then the `nori_urdf` user setting, else returns `not_configured: true`. Mesh STLs/GLBs are **not** loaded; mesh-only links fall back to `<collision>` boxes or a `4 cm` (`0.04 m`) cube. |
 | `KinematicsSolver::forward_kinematics` | Planar 4-link forward kinematics starting at base height `z = 0.20 m` with link lengths `[0.25, 0.25, 0.15, 0.10]` m. Joint 0 applies base yaw (`0.05 m` offset); joints 1..3 accumulate pitch in `(x, z)`. |
 | `KinematicsSolver::validate_target_pose` | Evaluates Euclidean distance `d = sqrt(x^2 + y^2 + z^2)`. Rejects `d < 0.10 m` (self-collision zone) and `d > 0.85 m` (maximum arm reach). |
 | Hardcoded Kinematic Models | `Yahboom-ROSMASTER-X3` (4-DOF), `CraftArm-6DOF` (6-DOF), `Saschibot-Mobile-P6` (14-DOF), `NoriRobotics A3` (16-DOF), and `Noetix Bumi` (21-DOF). |
@@ -45,13 +45,16 @@
 | `yahboom-mcp` | `http://127.0.0.1:10892` | `ROBOTCRAFT_YAHBOOM_URL` | `GET /api/v1/health`, `GET /api/v1/telemetry`, `POST /api/v1/control/tool`, `POST /api/v1/control/move`, `POST /api/v1/stop_all` |
 | `vla-mcp` | `http://127.0.0.1:11024` | `ROBOTCRAFT_VLA_URL` | `GET /api/health`, `GET /api/v1/status`, `GET /api/v1/tools`, `GET /api/v1/fleet`, `GET /api/v1/dataset/episodes`, `POST /api/v1/control/{tool}` |
 | `isaac-mcp` | `http://127.0.0.1:11049` | `ROBOTCRAFT_ISAAC_URL` | `GET /api/health`, `GET /api/scenes`, `POST /api/jobs/start` |
+| `loona-mcp` | `http://127.0.0.1:11069` | `ROBOTCRAFT_LOONA_URL` | `GET /health`, `GET /api/status`, `POST /api/tools/{tool}/call` |
+| `open-drone-mcp` | `http://127.0.0.1:11222` | `ROBOTCRAFT_OPEN_DRONE_URL` | `GET /api/health` |
 
 Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediately.
 
 ### Live Telemetry vs. Studio Fixtures
 
 - **Live Telemetry:** Only `yahboom_rover` (aliases: `yahboom`, `raspbot`, `boomy`, `rosmaster`) queries `yahboom-mcp`. Responses are live **only** when `yahboom-mcp` returns `"status": "live"` (`"live": true`, `"source": "yahboom-mcp"`).
-- **Studio Fixtures:** `saschibot`, `nori_a3`, `noetix_bumi`, `unitree_go2`, `craftarm_6dof`, and `yahboom_rover` when the bridge or server is offline return `"live": false` and `"source": "studio-fixture"`.
+- **Studio Fixtures:** `saschibot`, `nori_a3`, `noetix_bumi`, `unitree_go2`, `craftarm_6dof`, and `yahboom_rover` when the bridge or server is offline return `"live": false` and `"source": "studio-fixture"`. A fixture carries a `FIXTURE-` id and the motor count only: no battery, `is_armed: false`, zero velocity, no timestamp.
+- **AI Motion Workflows:** canned keyframes, returned with `"mode": "canned"` and `"executed": false`. Nothing is sent to a robot or simulator.
 
 ---
 
@@ -61,9 +64,9 @@ Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediatel
 
 - **Workspaces:** 3D View, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
 - **Keyboard Accelerators:**
-  - `Ctrl+Shift+P` or `Ctrl+K` — Open **Command Palette**
-  - `Ctrl+/` or `F1` — Open **Keyboard Shortcuts**
-  - `Ctrl+J` — Toggle local-first **AI Chat Dock**
+  - `Ctrl+Shift+P` or `Ctrl+K` - Open **Command Palette**
+  - `Ctrl+/` or `F1` - Open **Keyboard Shortcuts**
+  - `Ctrl+J` - Toggle local-first **AI Chat Dock**
 - **Headless Smoke Test:** `robotcraft.exe --smoke` runs `Command::Status` and exits without creating a window.
 
 ### CLI (`robotcraft-cli`)
@@ -91,7 +94,8 @@ robotcraft-cli estop --reason "operator halt"
 
 Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
-- **Tools (13):** `robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `robotcraft_skill_read`.
+- **Tools (18):** `robot_status`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+- **Notifications** (requests without an `id`, such as `notifications/initialized`) get no response, as JSON-RPC requires.
 - **Resources:** `resources/list` and `resources/read` expose the bundled skills under `robotcraft://skills/<id>` (`text/markdown`).
 
 ---
@@ -100,7 +104,7 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
 - **Non-Destructive Dry Runs:** Omit `--confirm` (CLI) or pass `confirm: false` (MCP) on `robot_teleop`, `yahboom_call`, `vla_call` (`download`), or `isaac_start`. RobotCraft returns `confirm_required: true` with the exact parsed payload without contacting hardware or starting jobs.
 - **Skip Offline Peer Delays:** Each HTTP peer call has a `400 ms` connect timeout. When working offline or only testing URDF/kinematics, set `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, and `ROBOTCRAFT_ISAAC_URL=off`.
-- **Custom URDF Testing:** Point `ROBOTCRAFT_NORI_URDF` to any valid URDF file to inspect its link frames and joint limits in both `urdf_pose` and the 3D Viewport.
+- **Custom URDF Testing:** Point `ROBOTCRAFT_NORI_URDF` to any valid URDF file (or choose it with File > Open URDF...) to inspect its link frames and joint limits in both `urdf_pose` and the 3D Viewport.
 - **Fast Navigation:** Press `Ctrl+K` to jump to any workspace, probe peers, or open any Help Center tab without touching the mouse.
 
 ---
@@ -108,11 +112,11 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 ## 5. Common Pitfalls & Safety
 
 1. **Actuator Tele-Op Confirm Gate:** `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, `strafe_right`, and non-zero `TeleopTwist` commands for Yahboom **never** move hardware unless `confirm` is `true`.
-2. **Emergency Stop Always Bypasses Confirm:** `robot_estop`, `robotcraft-cli estop`, the red **EMERGENCY STOP** button, `yahboom_call` with `stop`/`stop_all`, and a zero twist `(0, 0, 0)` immediately post `POST /api/v1/stop_all` to `yahboom-mcp` with no confirmation gate.
+2. **Emergency Stop Always Bypasses Confirm:** `robot_estop`, `robotcraft-cli estop`, the red **EMERGENCY STOP** button, `yahboom_call` with `stop`/`stop_all`, and a zero twist `(0, 0, 0)` immediately post `POST /api/v1/stop_all` to `yahboom-mcp` with no confirmation gate. `robot_estop` reports `success: true` only when yahboom-mcp acknowledged; check `acknowledged_by`. Other robots have no live peer to stop yet.
 3. **VLA Whitelist & Weight Downloads:** Only whitelisted `(tool, operation)` pairs are forwarded (`vla_wall`, `vla_xvla`, `vla_weights`, `vla_world_model`). `vla_training` and `vla_agentic_workflow` are rejected locally. `vla_weights` `download` requires `confirm: true` (sends `X-VLA-Confirm: 1`).
 4. **Joint Limits & Reachability Sphere:** URDF sliders clamp values to `[lower, upper]` (or `[-pi, pi]`). Target coordinates outside `0.10 m <= d <= 0.85 m` fail `validate_target_pose` to prevent self-collision or over-extension.
 5. **Peer Timeouts & Fixture Confusion:** `ureq` uses `400 ms` connect and `1500 ms` read timeouts. Always check `"live": true` and `"source": "yahboom-mcp"` before assuming telemetry comes from physical hardware; `"source": "studio-fixture"` is simulated fallback data.
-6. **Port `14116`:** `CONTROL_PORT = 14116` is a status label only—do not expect a REST server listening on `localhost:14116`.
+6. **Port `14116`:** `CONTROL_PORT = 14116` is a status label only-do not expect a REST server listening on `localhost:14116`.
 
 ---
 
@@ -123,7 +127,8 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 - Numerical Inverse Kinematics (IK) solver and RRT* collision-free path planning with velocity limits (replacing canned AI workflow keyframes).
 - Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start).
 - STL/GLB mesh rendering in the 3D viewport (currently box/frame fallbacks) and `web/three_viewer.html` URDF loading.
-- Full 8-menu Storytold Craft bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) across all workspaces.
+- Full 8-menu Storytold Craft bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) across all workspaces. (Built on main since 0.3.0; Pattern 2 viewport navigation is still partial.)
+- Data-driven peer registry for the whole robotics fleet, persistent audit log, MuJoCo step, Boomy hardware-in-the-loop check: see [the overhaul plan](docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).
 - Workspace-wide `#![forbid(unsafe_code)]` attribute and Tofu Guard font-coverage verification.
 
 ---
@@ -136,7 +141,7 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 | `open-drone-mcp` (`:11222`) | Aerial MCP: Tello UDP, Crazyflie, MAVLink; safety harness + cognitive aerial docs (no ROS on thin drones). | RobotCraft probes `/api/health`; flight via MCP tools, not direct UDP. Set `ROBOTCRAFT_OPEN_DRONE_URL` or `off`. |
 | `vla-mcp` (`:11024`) | Owns Wall-OSS, X-VLA, weight catalog, and dataset episodes. | RobotCraft reads snapshots & whitelisted prepare/download calls only. |
 | `isaac-mcp` (`:11049`) | Owns Isaac Sim health, scene catalog, and headless job execution. | RobotCraft probes scenes and starts confirmed jobs; not a live 3D twin. |
-| `norirobotics-mcp` | Provides Nori A3 `nori.expanded.urdf`, STEP/STL printables, and GLB assets. | Read-only URDF consumption via `ROBOTCRAFT_NORI_URDF`. |
-| `rust-saschirob-mcp` | Provides Saschibot P6 DXF/SVG/STL fabrication plans. | Referenced in `GetRobotCadPlan` metadata. |
-| `databasecraft` | Provides `databasecraft-store` and `databasecraft-core` workspace crates. | Embedded in-memory store for `Command::dispatch`. |
+| `norirobotics-mcp` | Provides Nori A3 `nori.expanded.urdf`, STEP/STL printables, and GLB assets. | Read-only URDF consumption via `ROBOTCRAFT_NORI_URDF` or the `nori_urdf` setting. |
+| `rust-saschirob-mcp` | Archived 2026-12-04. Provided Saschibot P6 DXF/SVG/STL fabrication plans. | Referenced in `GetRobotCadPlan` metadata until the assets are copied into robotcraft. |
+| `databasecraft` | Provides `databasecraft-store` (git dependency pinned to a commit). | Opened in memory and not used yet; the persistent audit log is planned. |
 | `cadcraft` / `celcraft` | Sibling Storytold Craft workstations (CAD fabrication / 2D cel animation). | Share the Craft Menu Bar, Help Center, and CLI/MCP `--smoke` standard. |

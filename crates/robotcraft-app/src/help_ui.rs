@@ -167,7 +167,7 @@ pub fn render_help_center(app: &mut RobotCraftGui, ctx: &egui::Context) {
 fn render_get_started(ui: &mut egui::Ui) {
     ui.heading("What RobotCraft Is & 5-Step First-Run Tour");
     ui.add_space(4.0);
-    ui.label("RobotCraft is the embodied intelligence studio and universal robotics workstation for the sandraschi fleet. Live hardware drivers and policies stay in sibling peer servers (yahboom-mcp, vla-mcp, isaac-mcp); RobotCraft unifies telemetry, URDF posing, planar kinematics, and confirm-gated control.");
+    ui.label("RobotCraft is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet. Live hardware drivers and policies stay in sibling peer servers (yahboom-mcp, loona-mcp, vla-mcp, isaac-mcp, open-drone-mcp); RobotCraft shows their telemetry, poses URDFs, runs planar kinematics and the LIDAR dojo, and sends confirm-gated control. It is not a second driver for every robot.");
     ui.add_space(8.0);
     for (step, detail) in [
         ("1. Launch & Smoke Check", "Run `start.ps1` for the studio, or `robotcraft --smoke` to verify `Command::Status` headlessly."),
@@ -186,11 +186,11 @@ fn render_functions(ui: &mut egui::Ui) {
     ui.heading("Core Capabilities & Architecture");
     ui.add_space(4.0);
     for (title, body) in [
-        ("URDF Link Posing (robotcraft-core::urdf)", "Loads `nori.expanded.urdf` (or `ROBOTCRAFT_NORI_URDF`). Keeps revolute, continuous, and prismatic joints; clamps angles to [lower, upper]. Mesh STLs are not loaded—mesh-only links fall back to collision boxes or a 4 cm cube."),
+        ("URDF Link Posing (robotcraft-core::urdf)", "Loads the URDF from `ROBOTCRAFT_NORI_URDF` or the file chosen with File > Open URDF... (no built-in path). Keeps revolute, continuous, and prismatic joints; clamps angles to [lower, upper]. Mesh STLs are not loaded: mesh-only links fall back to collision boxes or a 4 cm cube."),
         ("Planar Forward Kinematics & Reachability Sphere", "4-link planar FK starting at z = 0.20 m with link lengths [0.25, 0.25, 0.15, 0.10] m. `validate_target_pose` enforces 0.10 m (self-collision floor) <= d <= 0.85 m (max reach)."),
         ("Fleet HTTP Peers (robotcraft-hal::peers)", "yahboom-mcp (:10892), vla-mcp (:11024), isaac-mcp (:11049). Override URLs via `ROBOTCRAFT_YAHBOOM_URL`, `ROBOTCRAFT_VLA_URL`, `ROBOTCRAFT_ISAAC_URL` (set `off` to disable)."),
-        ("Live vs. Studio Fixtures", "Only `yahboom_rover` queries live telemetry (`live: true`, `source: yahboom-mcp`). Saschibot, Nori A3, Bumi, Unitree Go2, CraftArm, and offline Yahboom return labeled `source: studio-fixture` snapshots."),
-        ("Other Crafts Ecosystem", "Connects to yahboom-mcp, vla-mcp, isaac-mcp, norirobotics-mcp (URDF/STEP), rust-saschirob-mcp (DXF/STL), databasecraft (store), and sibling Storytold Craft studios (cadcraft, celcraft)."),
+        ("Live vs. Studio Fixtures", "Yahboom, Loona and open-drone query their peers; a card is live only when the peer says so. Saschibot, Nori A3, Bumi, Unitree Go2, CraftArm, and offline robots return labeled `source: studio-fixture` snapshots: a FIXTURE- id and motor count, no battery, not armed, zero velocity."),
+        ("Other Crafts Ecosystem", "Connects to yahboom-mcp, loona-mcp, vla-mcp, isaac-mcp and open-drone-mcp; reads norirobotics-mcp (URDF/STEP) and the archived rust-saschirob-mcp (DXF/STL); uses databasecraft-store (in memory, unused yet). Sibling Storytold Craft studios: cadcraft, celcraft."),
     ] {
         ui.strong(title);
         ui.label(body);
@@ -228,7 +228,7 @@ fn render_tips(ui: &mut egui::Ui) {
     for tip in [
         "Non-destructive dry runs: omit `--confirm` (or pass `confirm: false`) on Yahboom motion, VLA weight download, or Isaac job start to inspect `confirm_required` payloads before anything executes.",
         "Skip offline peer delays: HTTP peers use a 400 ms connect timeout. Set `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, or `ROBOTCRAFT_ISAAC_URL=off` when working offline.",
-        "Custom URDF inspection: set `ROBOTCRAFT_NORI_URDF=/path/to/robot.urdf` to pose any URDF in both `urdf_pose` and the 3D Viewport.",
+        "Custom URDF inspection: File > Open URDF..., or set `ROBOTCRAFT_NORI_URDF=/path/to/robot.urdf`, to pose any URDF in both `urdf_pose` and the 3D Viewport.",
         "Instant navigation: press Ctrl+K (or Ctrl+Shift+P) to jump to any workspace, probe peers, or open any Help tab.",
     ] {
         ui.label(format!("• {tip}"));
@@ -259,7 +259,7 @@ fn render_planned(ui: &mut egui::Ui) {
         "Numerical Inverse Kinematics (IK) solver and RRT* collision-free path planning with velocity limits (replacing canned AI workflow keyframes).",
         "Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start).",
         "STL/GLB mesh rendering in the 3D viewport and URDF loading in `web/three_viewer.html`.",
-        "Full 8-menu Storytold Craft bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) across all workspaces.",
+        "Peer registry for the whole robotics fleet, persistent audit log, MuJoCo step via mujoco-mcp, Boomy hardware-in-the-loop check (docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).",
         "Workspace-wide `#![forbid(unsafe_code)]` and Tofu Guard font-coverage audit.",
     ] {
         ui.label(format!("• {item}"));
@@ -322,14 +322,14 @@ fn render_licenses(ui: &mut egui::Ui) {
     ui.add_space(6.0);
     ui.strong("Key Third-Party Crates");
     for dep in [
-        "eframe / egui (MIT OR Apache-2.0) — Immediate-mode native GUI",
-        "tokio (MIT) — Async runtime for Command::dispatch",
-        "serde / serde_json (MIT OR Apache-2.0) — Serialization & MCP JSON-RPC",
-        "ureq (MIT OR Apache-2.0) — Synchronous HTTP client for fleet peers",
-        "roxmltree (MIT OR Apache-2.0) — Zero-copy URDF XML parser",
-        "clap (MIT OR Apache-2.0) — CLI argument parser",
-        "rusqlite (MIT) — Bundled SQLite backing databasecraft-store",
-        "chrono / thiserror (MIT OR Apache-2.0) — Timestamps & error types",
+        "eframe / egui (MIT OR Apache-2.0) - Immediate-mode native GUI",
+        "tokio (MIT) - Async runtime for Command::dispatch",
+        "serde / serde_json (MIT OR Apache-2.0) - Serialization & MCP JSON-RPC",
+        "ureq (MIT OR Apache-2.0) - Synchronous HTTP client for fleet peers",
+        "roxmltree (MIT OR Apache-2.0) - Zero-copy URDF XML parser",
+        "clap (MIT OR Apache-2.0) - CLI argument parser",
+        "rusqlite (MIT) - Bundled SQLite backing databasecraft-store",
+        "chrono / thiserror (MIT OR Apache-2.0) - Timestamps & error types",
     ] {
         ui.label(format!("• {dep}"));
     }
@@ -726,7 +726,7 @@ fn submit_ai_chat(app: &mut RobotCraftGui, prompt: String) {
     } else if q.contains("skill") {
         let list: Vec<String> = bundled_skills()
             .iter()
-            .map(|s| format!("• {} ({}) — {}", s.id, s.uri, s.summary))
+            .map(|s| format!("• {} ({}) - {}", s.id, s.uri, s.summary))
             .collect();
         format!(
             "Bundled skills (open Help -> Bundled Skills... or call MCP `robotcraft_skill_read`):\n{}",
