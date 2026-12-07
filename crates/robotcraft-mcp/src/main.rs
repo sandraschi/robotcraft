@@ -72,6 +72,13 @@ enum Commands {
     Peer { id: String },
     /// GET one of a peer's whitelisted read paths (see `peer <id>` for the names)
     PeerGet { id: String, read: String },
+    /// Run the Saschibot MJCF in mujoco-mcp, return the base pose, stop the job. Needs --confirm.
+    SimStep {
+        #[arg(long, default_value_t = 1.0)]
+        seconds: f32,
+        #[arg(long, default_value_t = false)]
+        confirm: bool,
+    },
     /// Saschibot design data: arm, lift, base, head, dock, gripper, bom, makerspace or all
     SaschibotSpec {
         #[arg(default_value = "all")]
@@ -249,6 +256,10 @@ fn main() {
         }
         Some(Commands::PeerGet { id, read }) => {
             let res = rt.block_on(dispatch(Command::PeerGet { id, read }, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::SimStep { seconds, confirm }) => {
+            let res = rt.block_on(dispatch(Command::SimStep { seconds, confirm }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         Some(Commands::SaschibotSpec { subsystem }) => {
@@ -459,6 +470,11 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                         "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "read": { "type": "string" } }, "required": ["id", "read"] }
                     },
                     {
+                        "name": "sim_step",
+                        "description": "Run the Saschibot MJCF in mujoco-mcp (same machine) for a few seconds, return the base pose and readings, and stop the job. Starting a simulation needs confirm=true.",
+                        "inputSchema": { "type": "object", "properties": { "seconds": { "type": "number", "minimum": 0.2, "maximum": 10 }, "confirm": { "type": "boolean" } } }
+                    },
+                    {
                         "name": "saschibot_spec",
                         "description": "Saschibot design data (not telemetry; no hardware exists yet): arm, lift, base, head, dock, gripper, bom, makerspace or all.",
                         "inputSchema": { "type": "object", "properties": { "subsystem": { "type": "string", "enum": ["all", "arm", "lift", "base", "head", "dock", "gripper", "bom", "makerspace"] } } }
@@ -650,6 +666,11 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                 "audit_log" => {
                     let limit = args["limit"].as_u64().unwrap_or(20) as usize;
                     rt.block_on(dispatch(Command::AuditLog { limit }, store))
+                }
+                "sim_step" => {
+                    let seconds = args["seconds"].as_f64().unwrap_or(1.0) as f32;
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(Command::SimStep { seconds, confirm }, store))
                 }
                 "saschibot_spec" => {
                     let subsystem = args["subsystem"].as_str().unwrap_or("all").to_string();
@@ -900,7 +921,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_list_has_the_documented_twenty_two() {
+    fn tools_list_has_the_documented_twenty_three() {
         let (rt, store) = rt_and_store();
         let resp = handle_request(
             &rt,
@@ -914,7 +935,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 22, "{names:?}");
+        assert_eq!(names.len(), 23, "{names:?}");
         for expected in [
             "robot_status",
             "robot_teleop",
@@ -929,6 +950,7 @@ mod tests {
             "peer_get",
             "audit_log",
             "saschibot_spec",
+            "sim_step",
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }

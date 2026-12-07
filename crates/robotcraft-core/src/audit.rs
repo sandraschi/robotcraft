@@ -138,6 +138,9 @@ pub fn audit_meta(cmd: &Command) -> Option<(&'static str, String, bool)> {
             confirm,
         } => Some(("isaac_start", format!("isaac:{scene_name}"), *confirm)),
         Command::EmergencyStop { .. } => Some(("emergency_stop", "all".to_string(), false)),
+        Command::SimStep { confirm, .. } => {
+            Some(("sim_step", "mujoco:saschibot".to_string(), *confirm))
+        }
         _ => None,
     }
 }

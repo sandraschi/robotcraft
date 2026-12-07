@@ -23,6 +23,8 @@ pub struct FleetState {
     pub read_result: Option<(String, Value)>,
     pub detail: Option<Value>,
     pub auto_probe: bool,
+    pub sim_confirm: bool,
+    pub sim_seconds: f32,
 }
 
 impl Default for FleetState {
@@ -35,6 +37,8 @@ impl Default for FleetState {
             read_result: None,
             detail: None,
             auto_probe: true,
+            sim_confirm: false,
+            sim_seconds: 2.0,
         }
     }
 }
@@ -294,6 +298,24 @@ fn render_peer_page(app: &mut RobotCraftGui, ui: &mut egui::Ui, row: &PeerStatus
         }
         Some("isaac") => {
             ui.label("Isaac job start is below on this page and needs confirm.");
+        }
+        _ if row.id == "mujoco" => {
+            ui.label("Run the bundled Saschibot MJCF here for a few seconds, read the pose, stop the job. mujoco-mcp must run on this machine.");
+            ui.horizontal(|ui| {
+                ui.add(egui::Slider::new(&mut app.fleet.sim_seconds, 0.5..=10.0).text("s"));
+                ui.checkbox(&mut app.fleet.sim_confirm, "Confirm start");
+                if ui.button("Run Saschibot in MuJoCo").clicked() {
+                    let res = app.runtime.block_on(dispatch(
+                        Command::SimStep {
+                            seconds: app.fleet.sim_seconds,
+                            confirm: app.fleet.sim_confirm,
+                        },
+                        &app.store,
+                    ));
+                    app.fleet.read_result = Some(("sim_step".to_string(), res));
+                    app.fleet.sim_confirm = false;
+                }
+            });
         }
         Some("loona") => {
             ui.label(

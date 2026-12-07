@@ -15,6 +15,7 @@ pub mod keyframes;
 pub mod kinematics;
 pub mod saschibot;
 pub mod settings;
+pub mod sim;
 pub mod skills;
 pub mod urdf;
 
@@ -143,6 +144,11 @@ pub enum Command {
     /// Saschibot design data (arm, lift, base, head, dock, gripper, bom, makerspace, all).
     SaschibotSpec {
         subsystem: String,
+    },
+    /// Run the Saschibot MJCF in mujoco-mcp for a moment and return the pose. Needs confirm.
+    SimStep {
+        seconds: f32,
+        confirm: bool,
     },
 }
 
@@ -487,6 +493,7 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
         }
         Command::EmergencyStop { reason } => emergency_stop_all(&reason),
         Command::SaschibotSpec { subsystem } => saschibot::spec(&subsystem),
+        Command::SimStep { seconds, confirm } => sim::mujoco_step(seconds, confirm),
         Command::PeerDetail { id } => peer_detail(&id, store),
         Command::PeerGet { id, read } => peer_get(&id, &read),
         Command::AuditLog { limit } => match audit::recent(store, limit) {
