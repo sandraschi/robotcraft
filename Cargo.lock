@@ -2980,7 +2980,7 @@ dependencies = [
 
 [[package]]
 name = "robotcraft-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "databasecraft-store",
  "eframe",
@@ -2995,7 +2995,7 @@ dependencies = [
 
 [[package]]
 name = "robotcraft-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "databasecraft-store",
@@ -3010,7 +3010,7 @@ dependencies = [
 
 [[package]]
 name = "robotcraft-hal"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3019,7 +3019,7 @@ dependencies = [
 
 [[package]]
 name = "robotcraft-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap",
  "databasecraft-store",

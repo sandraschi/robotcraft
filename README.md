@@ -23,7 +23,7 @@ Installs the Windows app and the CLI (Start Menu shortcut, CLI on the user PATH)
 
 ## Architecture
 
-Version **0.3.0**. Four crates. The studio does not bind port 14116; that number is a control id in status JSON. Live hardware and policies stay in the peer servers.
+Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crates. The studio does not bind port 14116; that number is a control id in status JSON. Live hardware and policies stay in the peer servers.
 
 | Crate | Role |
 |---|---|

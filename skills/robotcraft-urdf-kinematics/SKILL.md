@@ -27,4 +27,4 @@ RobotCraft provides two complementary kinematics subsystems in `robotcraft-core`
   - `d < 0.10 m`: rejected as inside the robot self-collision zone.
   - `d > 0.85 m`: rejected as exceeding maximum arm reach (`0.85 m`).
   - `0.10 m <= d <= 0.85 m`: `reachable: true`.
-- **Note:** Numerical IK and RRT* collision-free path planning are not yet implemented in `0.3.0`.
+- **Note:** Numerical IK and RRT* collision-free path planning are not implemented (0.4.0).

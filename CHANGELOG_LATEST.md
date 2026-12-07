@@ -1,8 +1,27 @@
-# 0.3.0
+# 0.4.0 (unreleased; planned as a pre-release)
 
-- Wire KEYi Tech Loona (`KY004`, `loona-mcp :11069`) across HAL, core (`loona_call` with confirm gate), 3D viewport, and Three.js viewer.
+Overhaul Phase 1, hygiene and truth. Plan: `docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md`.
+
+- No machine paths: the Nori URDF comes from `ROBOTCRAFT_NORI_URDF` or the `nori_urdf` user setting (File > Open URDF...), the browser viewer is bundled into the binary, and a test scans shipped files for drive paths.
+- A fresh clone builds alone: `databasecraft-store` is a git dependency pinned to a commit.
+- Fixtures claim no state (`FIXTURE-` id, no battery, unarmed, zero velocity). Canned workflows say `executed: false`. E-stop reports success only when a peer acknowledged it. The robot catalog no longer names transports RobotCraft does not have.
+- MCP: notifications get no reply; a leading UTF-8 BOM no longer drops `initialize`. `X-VLA-Confirm` goes only to confirmed vla-mcp calls.
+- CI on Windows and Ubuntu (fmt, clippy `-D warnings`, tests). Tests 20 to 47 passed, 1 ignored (needs a local Nori URDF).
+- Docs match the code: README first sentence and feature matrix, PRD, TIERED_PLAN, HELP, sub-guides, in-app Help. Em dashes removed. License field is `MIT OR Apache-2.0`. Trunk renamed `master` to `main`.
+
+# 0.3.0 (released 2026-11-13)
+
+As in `CHANGELOG_LATEST.md` at tag `v0.3.0`, which the published binaries were built from:
+
+- Load the Nori expanded URDF and pose its links in the studio. Joint sliders drive those frames. Meshes are not loaded.
+- Add yahboom-mcp, vla-mcp, and isaac-mcp peers. Motion, weight download, and Isaac job start require confirm.
+- List VLA dataset episodes and mark rows whose source matches the selected robot.
+- Label studio fixtures when a peer is down. Port 14116 stays a status id and is not a listening socket.
+
+Landed on the trunk after the v0.3.0 tag (these lines were listed under 0.3.0 before; they first ship in 0.4.0):
+
+- Wire KEYi Tech Loona (`KY004`, `loona-mcp :11069`) across HAL, core (`loona_call` with confirm gate), 3D viewport, and Three.js viewer. Active Loona TX requires confirm.
 - Add 2D Vienna Altbau Floorplan Digital Twin, 360-degree LIDAR raycaster, A* patrol planner, and doorway clearance analyzer (`dojo2d.rs` / `dojo_ui.rs`).
 - Upgrade studio chrome to the 8-menu Craft bar, Help center + 3 bundled skills (`robotcraft_skill_read`), `Ctrl+J` AI chat dock, and `Ctrl+Wheel` / `Ctrl+0` zoom.
-- Load the Nori expanded URDF and pose its links in the studio. Joint sliders drive those frames. Meshes are not loaded.
-- Add `yahboom-mcp`, `vla-mcp`, `isaac-mcp`, and `loona-mcp` peers. Motion, active Loona TX, weight download, and Isaac job start require confirm.
 - Bump MCP stdio protocol version to `2026-07-28`, update `rusqlite`/`url` dependencies, and fix PowerShell 5.1 launcher module resolution.
+- Add the `open-drone-mcp` health probe and the `tello_class_aerial` catalog entry.
