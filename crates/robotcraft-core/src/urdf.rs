@@ -60,13 +60,11 @@ struct Xform {
     t: [f32; 3],
 }
 
-pub fn default_nori_urdf() -> PathBuf {
-    match std::env::var("ROBOTCRAFT_NORI_URDF") {
-        Ok(value) if !value.trim().is_empty() => PathBuf::from(value.trim()),
-        _ => PathBuf::from(
-            r"D:\Dev\repos\norirobotics-mcp\models\nori_description\urdf\nori.expanded.urdf",
-        ),
-    }
+/// The URDF to load when no path is given: `ROBOTCRAFT_NORI_URDF`, then the `nori_urdf`
+/// user setting. `None` when neither is set; there is no built-in machine path.
+pub fn default_nori_urdf() -> Option<PathBuf> {
+    let env = std::env::var(crate::settings::NORI_URDF_ENV).ok();
+    crate::settings::resolve_nori_urdf(env.as_deref(), &crate::settings::load())
 }
 
 pub fn load_urdf_file(path: &Path) -> Result<ParsedUrdf, String> {
@@ -523,9 +521,17 @@ mod tests {
         assert!((link2.z - (-0.05)).abs() < 1.0e-3, "z {}", link2.z);
     }
 
+    /// Needs the Nori URDF from norirobotics-mcp on this machine, via `ROBOTCRAFT_NORI_URDF`
+    /// or the `nori_urdf` setting. Run with `cargo test -- --ignored`.
     #[test]
+    #[ignore = "needs ROBOTCRAFT_NORI_URDF or the nori_urdf setting"]
     fn nori_expanded_urdf_has_the_shoulder() {
         let path = default_nori_urdf();
+        assert!(path.is_some(), "no Nori URDF configured");
+        let path = match path {
+            Some(path) => path,
+            None => return,
+        };
         let read = std::fs::read_to_string(&path);
         assert!(read.is_ok(), "missing {}", path.display());
         let text = match read {

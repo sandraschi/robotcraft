@@ -302,17 +302,21 @@ async fn yahboom_and_vla_gates_do_not_call_peers() -> Result<(), Box<dyn std::er
     assert_eq!(held_loona["dispatched"], false);
     assert_eq!(held_loona["source"], "loona-mcp");
 
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("planar_arm.urdf");
     let posed = dispatch(
         Command::UrdfPose {
-            path: String::new(),
-            joints: vec![("left_shoulder_pitch_joint".to_string(), 0.4)],
+            path: fixture.to_string_lossy().to_string(),
+            joints: vec![("shoulder".to_string(), 0.4)],
         },
         &store,
     )
     .await;
     assert_eq!(posed["success"], true);
-    assert_eq!(posed["robot"], "nori");
-    assert!(posed["link_count"].as_u64().unwrap_or(0) > 10);
+    assert_eq!(posed["robot"], "fixture_arm");
+    assert_eq!(posed["link_count"].as_u64().unwrap_or(0), 3);
 
     Ok(())
 }

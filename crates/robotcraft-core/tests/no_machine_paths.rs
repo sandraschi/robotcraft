@@ -1,0 +1,69 @@
+//! Shipped files must not name a path that only exists on the author's machine.
+//! The patterns are assembled from pieces so this file does not match itself.
+
+use std::path::{Path, PathBuf};
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
+}
+
+fn forbidden() -> Vec<String> {
+    let dev = ["Dev", "repos"];
+    vec![
+        format!("D:\\{}\\{}", dev[0], dev[1]),
+        format!("D:\\\\{}\\\\{}", dev[0], dev[1]),
+        format!("D:/{}/{}", dev[0], dev[1]),
+        format!("C:\\Users\\{}", "sandr"),
+        format!("C:/Users/{}", "sandr"),
+    ]
+}
+
+fn collect(dir: &Path, exts: &[&str], out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if path.is_dir() {
+            if name == "target" || name.starts_with('.') {
+                continue;
+            }
+            collect(&path, exts, out);
+        } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            if exts.contains(&ext) {
+                out.push(path);
+            }
+        }
+    }
+}
+
+#[test]
+fn shipped_files_have_no_machine_paths() {
+    let root = repo_root();
+    let mut files = Vec::new();
+    for (dir, exts) in [
+        ("crates", &["rs", "toml"][..]),
+        ("web", &["html", "js"][..]),
+        ("docs/brochure", &["html"][..]),
+        ("mcpb", &["json"][..]),
+        ("installer", &["nsi"][..]),
+        ("skills", &["md"][..]),
+    ] {
+        collect(&root.join(dir), exts, &mut files);
+    }
+    assert!(files.len() > 10, "scan found only {} files", files.len());
+    let patterns = forbidden();
+    let mut hits = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        for (number, line) in text.lines().enumerate() {
+            if patterns.iter().any(|p| line.contains(p.as_str())) {
+                hits.push(format!("{}:{}", file.display(), number + 1));
+            }
+        }
+    }
+    assert!(hits.is_empty(), "machine paths found: {hits:?}");
+}

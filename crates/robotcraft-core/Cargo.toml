@@ -12,6 +12,8 @@ serde_json.workspace = true
 chrono.workspace = true
 roxmltree.workspace = true
 databasecraft-store.workspace = true
+directories = "6.0.0"
+toml = "1.2.3"
 
 [dev-dependencies]
 tokio.workspace = true

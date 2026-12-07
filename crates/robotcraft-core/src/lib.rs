@@ -11,6 +11,7 @@
 pub mod dojo2d;
 pub mod i18n;
 pub mod kinematics;
+pub mod settings;
 pub mod skills;
 pub mod urdf;
 
@@ -289,7 +290,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                         "body": ["body_pitch_joint (H-bridge + encoder)", "body_lift_joint (H-bridge + encoder)"],
                         "ears": ["ear_left_planetary (2-pin JST)", "ear_right_planetary (2-pin JST)"]
                     },
-                    "source_repo": "loona-mcp (D:/Dev/repos/loona-mcp/docs/WIFI_PROTOCOL.md & PINOUT.md)"
+                    "source_repo": "loona-mcp (docs/WIFI_PROTOCOL.md and docs/PINOUT.md)"
                 })
             }
             _ => {
@@ -926,7 +927,17 @@ fn dispatch_vla_call(
 
 fn urdf_pose_response(path: &str, joints: &[(String, f32)]) -> Value {
     let resolved = if path.trim().is_empty() {
-        urdf::default_nori_urdf()
+        match urdf::default_nori_urdf() {
+            Some(path) => path,
+            None => {
+                return json!({
+                    "success": false,
+                    "source": "urdf",
+                    "not_configured": true,
+                    "error": "no URDF configured: pass a path, set ROBOTCRAFT_NORI_URDF, or choose a file in the studio (File > Open URDF...)"
+                })
+            }
+        }
     } else {
         std::path::PathBuf::from(path)
     };
