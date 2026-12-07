@@ -66,8 +66,17 @@ enum Commands {
         #[arg(long, default_value = "Manual CLI trigger")]
         reason: String,
     },
-    /// Probe yahboom-mcp, vla-mcp, and isaac-mcp without moving hardware
+    /// Probe every registry peer (robots, simulators, policies, tools) without moving hardware
     Peers,
+    /// One registry peer: spec, live probe and recent state changes
+    Peer { id: String },
+    /// GET one of a peer's whitelisted read paths (see `peer <id>` for the names)
+    PeerGet { id: String, read: String },
+    /// Newest entries of the persistent audit log of gated and stop commands
+    Audit {
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+    },
     /// Call a yahboom_tool operation. Motion verbs need --confirm.
     Yahboom {
         operation: String,
@@ -159,10 +168,11 @@ fn main() {
         std::process::exit(1);
     });
 
-    let store = DatabaseStore::open_in_memory().unwrap_or_else(|e| {
-        eprintln!("Failed to open in-memory store: {e}");
-        std::process::exit(1);
-    });
+    robotcraft_core::audit::set_surface(if cli.mcp { "mcp" } else { "cli" });
+    let (store, store_warning) = robotcraft_core::audit::open_store();
+    if let Some(warning) = store_warning {
+        eprintln!("[robotcraft] audit log kept in memory only: {warning}");
+    }
 
     if cli.mcp {
         run_mcp_stdio(&rt, &store);
@@ -226,6 +236,18 @@ fn main() {
         }
         Some(Commands::Peers) => {
             let res = rt.block_on(dispatch(Command::ProbePeers, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::Peer { id }) => {
+            let res = rt.block_on(dispatch(Command::PeerDetail { id }, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::PeerGet { id, read }) => {
+            let res = rt.block_on(dispatch(Command::PeerGet { id, read }, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::Audit { limit }) => {
+            let res = rt.block_on(dispatch(Command::AuditLog { limit }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         Some(Commands::Yahboom {
@@ -417,6 +439,21 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
             "result": {
                 "tools": [
                     { "name": "robot_status", "description": "Check RobotCraft status and active drivers", "inputSchema": { "type": "object", "properties": {} } },
+                    {
+                        "name": "peer_detail",
+                        "description": "One fleet peer from the registry: spec, live probe state (disabled, offline, up, degraded, simulated, live), read names, recent state changes. Read-only.",
+                        "inputSchema": { "type": "object", "properties": { "id": { "type": "string", "description": "Registry id or server name, e.g. mujoco or mujoco-mcp" } }, "required": ["id"] }
+                    },
+                    {
+                        "name": "peer_get",
+                        "description": "GET one whitelisted read path of a fleet peer (names from peer_detail). Never posts; other names return not_implemented.",
+                        "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "read": { "type": "string" } }, "required": ["id", "read"] }
+                    },
+                    {
+                        "name": "audit_log",
+                        "description": "Newest entries of the persistent audit log: every gated or stop command, including ones a gate held.",
+                        "inputSchema": { "type": "object", "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 500 } } }
+                    },
                     { "name": "robot_list", "description": "List supported robot hardware platforms", "inputSchema": { "type": "object", "properties": {} } },
                     {
                         "name": "robot_telemetry",
@@ -587,6 +624,19 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
 
             let tool_res = match tool_name {
                 "robot_status" => rt.block_on(dispatch(Command::Status, store)),
+                "peer_detail" => {
+                    let id = args["id"].as_str().unwrap_or("").to_string();
+                    rt.block_on(dispatch(Command::PeerDetail { id }, store))
+                }
+                "peer_get" => {
+                    let id = args["id"].as_str().unwrap_or("").to_string();
+                    let read = args["read"].as_str().unwrap_or("").to_string();
+                    rt.block_on(dispatch(Command::PeerGet { id, read }, store))
+                }
+                "audit_log" => {
+                    let limit = args["limit"].as_u64().unwrap_or(20) as usize;
+                    rt.block_on(dispatch(Command::AuditLog { limit }, store))
+                }
                 "robot_list" => rt.block_on(dispatch(Command::ListRobots, store)),
                 "robot_telemetry" => {
                     let id = args["robot_id"]
@@ -832,7 +882,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_list_has_the_documented_eighteen() {
+    fn tools_list_has_the_documented_twenty_one() {
         let (rt, store) = rt_and_store();
         let resp = handle_request(
             &rt,
@@ -846,7 +896,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 18, "{names:?}");
+        assert_eq!(names.len(), 21, "{names:?}");
         for expected in [
             "robot_status",
             "robot_teleop",
@@ -857,6 +907,9 @@ mod tests {
             "isaac_start",
             "urdf_pose",
             "robotcraft_skill_read",
+            "peer_detail",
+            "peer_get",
+            "audit_log",
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }
