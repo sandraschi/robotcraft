@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="690.0mm" height="690.0mm" viewBox="-345.00 -345.00 690.00 690.00">
+  <rect x="-345.00" y="-345.00" width="690.00" height="690.00" fill="#0f172a"/>
+  <!-- Center crosshairs -->
+  <line x1="-315.0" y1="0" x2="315.0" y2="0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <line x1="0" y1="-315.0" x2="0" y2="315.0" stroke="#334155" stroke-width="0.4" stroke-dasharray="4,3"/>
+  <rect x="-300.000" y="-300.000" width="600.000" height="600.000" rx="12.000" ry="12.000" fill="rgba(30,41,59,0.55)" stroke="#ef4444" stroke-width="1.2" />
+  <rect x="-249.000" y="120.000" width="18.000" height="80.000" rx="2.000" ry="2.000" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+  <rect x="-249.000" y="-40.000" width="18.000" height="80.000" rx="2.000" ry="2.000" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+  <rect x="-249.000" y="-200.000" width="18.000" height="80.000" rx="2.000" ry="2.000" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+  <rect x="-150.000" y="-247.000" width="380.000" height="24.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="-150.000" y="223.000" width="380.000" height="24.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="-80.000" y="-80.000" width="160.000" height="160.000" rx="4.000" ry="4.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <circle cx="-120.000" cy="-235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="-235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="200.000" cy="-235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="200.000" cy="-235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-120.000" cy="235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="200.000" cy="235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="200.000" cy="235.000" r="2.600" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-70.000" cy="70.000" r="2.100" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="-70.000" cy="-70.000" r="2.100" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="70.000" cy="70.000" r="2.100" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <circle cx="70.000" cy="-70.000" r="2.100" fill="#0f172a" stroke="#facc15" stroke-width="0.8"/>
+  <text x="-335.0" y="-331.0" fill="#f8fafc" font-family="monospace" font-size="8" font-weight="bold">SASCHIBOT P6-04: Autonomous Charging Dock Pad & AprilTag Plate (600 x 600 mm)</text>
+  <text x="-335.0" y="-321.0" fill="#94a3b8" font-family="monospace" font-size="5.5">TMW techLAB / Maker Austria (1050) | 18mm Multiplex Pad + 3mm Acrylic AprilTag 36h11 id 7 | RED=Outer Cut, YELLOW=Through Holes/Slots, CYAN=Etch/Ref</text>
+  <text x="0.00" y="-0.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">APRILTAG 36h11 ID 7 PLATE (160x160mm)</text>
+  <text x="-200.00" y="-0.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">PYLON MORTISES (3x 18x80mm)</text>
+</svg>
