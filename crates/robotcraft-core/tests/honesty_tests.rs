@@ -73,6 +73,30 @@ async fn fixture_robots_report_no_measured_state() {
 }
 
 #[tokio::test]
+async fn bumi_and_nori_say_no_hardware_yet() {
+    let store = store();
+    for id in ["noetix_bumi", "nori_a3"] {
+        let telem = dispatch(
+            Command::GetTelemetry {
+                robot_id: id.to_string(),
+            },
+            &store,
+        )
+        .await;
+        assert_eq!(telem["hardware"], "absent", "{id}");
+        assert!(
+            telem["note"].as_str().unwrap_or("").contains("no ")
+                && telem["note"]
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("hardware yet"),
+            "{id}: {}",
+            telem["note"]
+        );
+    }
+}
+
+#[tokio::test]
 async fn no_robot_is_live_without_a_peer_saying_so() {
     let store = store();
     for id in robot_ids(&store).await {

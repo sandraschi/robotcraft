@@ -759,11 +759,24 @@ fn hardware_kind(robot_id: &str) -> HardwareKind {
 
 fn fixture_telemetry(robot_id: &str) -> Value {
     let telem = HardwareAdapter::fixture_telemetry(hardware_kind(robot_id));
+    let hardware = robotcraft_hal::registry::global()
+        .for_robot(robot_id)
+        .map(|spec| spec.hardware.clone());
+    let note = match (robot_id.to_ascii_lowercase().as_str(), hardware.as_deref()) {
+        ("saschibot" | "saschi" | "saschirob", _) => {
+            "Studio fixture: Saschibot hardware is still in design. Robot shape only, no measured values.".to_string()
+        }
+        (_, Some("absent")) => format!(
+            "Studio fixture: no {robot_id} hardware yet. Robot shape only, no measured values; the peer server can be probed in the Fleet workspace."
+        ),
+        _ => "Studio fixture: robot shape only, no measured values. This robot has no live peer in RobotCraft.".to_string(),
+    };
     json!({
         "success": true,
         "live": false,
         "source": "studio-fixture",
-        "note": "Studio fixture: robot shape only, no measured values. This robot has no live peer in RobotCraft.",
+        "hardware": hardware.unwrap_or_else(|| "none".to_string()),
+        "note": note,
         "telemetry": telem
     })
 }
