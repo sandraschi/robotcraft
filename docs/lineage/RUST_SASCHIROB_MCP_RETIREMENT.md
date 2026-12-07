@@ -6,7 +6,7 @@
 |------|--------|
 | GitHub tombstone | `sandraschi/rust-saschirob-mcp` (private, **archived**) |
 | Final ingest SHA | `f272d6c` (PDU electronics commit); local read-only checkout may differ until pulled |
-| Local checkout | `D:\Dev\repos\rust-saschirob-mcp` - **read-only reference** (`READONLY_CHECKOUT.md`) |
+| Local checkout | `rust-saschirob-mcp` in the repos folder - **read-only reference** (`READONLY_CHECKOUT.md`) |
 | Primary successor | **robotcraft** (robot studio, Saschibot fixture, CAD plan metadata) |
 | PCB successor | **boardcraft** (`electronics/saschirob-pdu/`, demo `saschirob-pdu-01`) |
 
@@ -16,11 +16,12 @@
 |-------------|---------------|--------|
 | `electronics/saschirob-pdu/` | `boardcraft/electronics/saschirob-pdu/` | **Canonical** (2026-12-05) |
 | `docs/ELECTRICAL_POWER_SCHEMATIC.md` | `boardcraft/docs/saschirob/` | Copied |
-| `models/fabrication/` | robotcraft (planned) `assets/saschibot/` | Update `GetRobotCadPlan` paths |
+| `models/fabrication/` | robotcraft `assets/saschibot/fabrication/` | **Copied** 2026-12-07 (see `assets/saschibot/PROVENANCE.md`); `GetRobotCadPlan` updated |
+| `models/` (URDF, GLB, FreeCAD skeleton, BOM, makerspace plan) | robotcraft `assets/saschibot/models/` | **Copied** 2026-12-07 (was not in this map) |
 | `models/fabrication/stl/vredeman-palace-cad/` | tombstone in archived repo @ commit after `df57aad` | Vredeman palace CAD/Blender/FreeCAD; ingest to robotcraft when needed |
-| `simulation/` | robotcraft (planned) `simulation/saschibot/` | Not copied yet |
-| `crates/`, `mcpb/`, MCP tools | robotcraft-hal + MCP (planned) | Use archived binary or lineage SHA until port |
-| `docs/` (PRD, BOM, demo) | robotcraft (planned) `docs/saschibot/` | Not copied yet |
+| `simulation/` | robotcraft `simulation/saschibot/` | **Copied** 2026-12-07 (MuJoCo, Godot, Unity, Overte, viewer) |
+| `crates/`, `mcpb/`, MCP tools | robotcraft core `saschibot_spec` | `*_status` design data ported 2026-12-07; servo tools not ported (serial transport, outside the cockpit design) |
+| `docs/` (PRD, BOM, demo) | robotcraft `docs/saschibot/` | **Copied** 2026-12-07 |
 
 ## RobotCraft today
 
@@ -36,5 +37,5 @@
 ## Optional bare mirror
 
 ```powershell
-git clone --mirror https://github.com/sandraschi/rust-saschirob-mcp.git D:\Dev\repos\_archives\git-mirrors\sandraschi-rust-saschirob-mcp.git
+git clone --mirror https://github.com/sandraschi/rust-saschirob-mcp.git <repos>\_archives\git-mirrors\sandraschi-rust-saschirob-mcp.git
 ```

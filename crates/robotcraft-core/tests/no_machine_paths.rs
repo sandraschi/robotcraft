@@ -7,14 +7,15 @@ fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }
 
+/// Lowercase patterns; lines are lowercased before matching, so `d:\dev` is caught too.
 fn forbidden() -> Vec<String> {
-    let dev = ["Dev", "repos"];
+    let dev = ["dev", "repos"];
     vec![
-        format!("D:\\{}\\{}", dev[0], dev[1]),
-        format!("D:\\\\{}\\\\{}", dev[0], dev[1]),
-        format!("D:/{}/{}", dev[0], dev[1]),
-        format!("C:\\Users\\{}", "sandr"),
-        format!("C:/Users/{}", "sandr"),
+        format!("d:\\{}\\{}", dev[0], dev[1]),
+        format!("d:\\\\{}\\\\{}", dev[0], dev[1]),
+        format!("d:/{}/{}", dev[0], dev[1]),
+        format!("c:\\users\\{}", "sandr"),
+        format!("c:/users/{}", "sandr"),
     ]
 }
 
@@ -86,6 +87,9 @@ fn shipped_files_have_no_machine_paths() {
         ("mcpb", &["json"][..]),
         ("installer", &["nsi"][..]),
         ("skills", &["md"][..]),
+        ("docs", &["md", "html"][..]),
+        ("assets", &["md", "py", "urdf", "json"][..]),
+        ("simulation", &["md", "py", "xml", "cs", "html", "json", "godot"][..]),
     ] {
         collect(&root.join(dir), exts, &mut files);
     }
@@ -97,7 +101,8 @@ fn shipped_files_have_no_machine_paths() {
             continue;
         };
         for (number, line) in text.lines().enumerate() {
-            if patterns.iter().any(|p| line.contains(p.as_str())) {
+            let lower = line.to_ascii_lowercase();
+            if patterns.iter().any(|p| lower.contains(p.as_str())) {
                 hits.push(format!("{}:{}", file.display(), number + 1));
             }
         }

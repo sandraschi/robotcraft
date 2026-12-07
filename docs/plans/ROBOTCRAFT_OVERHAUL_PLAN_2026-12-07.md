@@ -39,7 +39,7 @@ Findings that change the plan:
    rusqlite) is simpler than turning the `../databasecraft` path into a git dependency.
 3. **Hardcoded machine paths, four places, not three:** `app/main.rs:1182` (viewer fallback),
    `core/lib.rs:292` (loona doc path in CAD plan JSON), `core/urdf.rs:67` (Nori default URDF),
-   `docs/brochure/robotcraft-brochure.html:195` (repository shown as `D:\Dev\repos\robotcraft`).
+   `docs/brochure/robotcraft-brochure.html:195` (repository shown as a local drive path).
 4. **Fixtures look like moving robots.** `HardwareAdapter::mock_telemetry` gives Saschibot
    `linear_x 0.25`, Nori `0.15`, Bumi `0.12`, all `is_armed: true`, invented serials and
    battery levels. Labelled `studio-fixture`, but the numbers suggest motion that never happened.

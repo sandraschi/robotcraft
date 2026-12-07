@@ -7,11 +7,16 @@ commit `a1a4d4c`), as listed under "planned, not copied yet" in
 | Source path | Here |
 |---|---|
 | `models/fabrication/` | `assets/saschibot/fabrication/` |
+| `models/` (URDF, GLB, FBX, FreeCAD skeleton, generators, BOM, makerspace plan) | `assets/saschibot/models/` |
 | `simulation/` (MuJoCo, Godot, Unity, Overte, viewer) | `simulation/saschibot/` |
 | `docs/` | `docs/saschibot/` |
 
-Changes made while copying: the em dash character was replaced by a hyphen in 20 text files
-(fleet rule). Nothing else was edited.
+Changes made while copying (fleet rules), nothing else edited:
+
+- the em dash character was replaced by a hyphen in 24 text files;
+- machine paths in 9 docs were rewritten: `file:///D:/Dev/repos/<repo>` links point to
+  `https://github.com/sandraschi/<repo>`, and a leading `D:\Dev\repos\` was dropped so the
+  path reads repo-relative.
 
 Not copied:
 
