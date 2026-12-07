@@ -25,13 +25,11 @@ async fn test_robotcraft_telemetry_and_kinematics() -> Result<(), Box<dyn std::e
     )
     .await;
     assert_eq!(telem_res["success"], true);
-    assert_eq!(telem_res["telemetry"]["hardware_id"], "UNITREE-GO2-PRO-881");
-    assert!(
-        telem_res["telemetry"]["battery_percentage"]
-            .as_f64()
-            .unwrap_or(0.0)
-            > 80.0
-    );
+    assert_eq!(telem_res["live"], false);
+    assert_eq!(telem_res["source"], "studio-fixture");
+    assert_eq!(telem_res["telemetry"]["hardware_id"], "FIXTURE-UNITREE-GO2");
+    assert_eq!(telem_res["telemetry"]["fixture"], true);
+    assert!(telem_res["telemetry"]["battery_percentage"].is_null());
 
     // 2. Query 6-DOF Robot Model
     let model_res = dispatch(Command::GetRobotModel, &store).await;
@@ -81,8 +79,13 @@ async fn test_robotcraft_telemetry_and_kinematics() -> Result<(), Box<dyn std::e
         &store,
     )
     .await;
-    assert_eq!(estop["emergency_stop"], "ACTIVATED");
-    assert_eq!(estop["motors_disabled"], true);
+    assert_eq!(estop["emergency_stop"], "requested");
+    assert!(estop.get("motors_disabled").is_none());
+    // success must mirror an actual acknowledgement, whatever peers run on this machine.
+    let acked = estop["acknowledged_by"]
+        .as_array()
+        .ok_or("acknowledged_by")?;
+    assert_eq!(estop["success"], !acked.is_empty());
 
     // 6. Test Saschibot, Nori A3, and Noetix Bumi CAD plans and models
     let saschi_cad = dispatch(
@@ -125,7 +128,12 @@ async fn test_robotcraft_telemetry_and_kinematics() -> Result<(), Box<dyn std::e
     )
     .await;
     assert_eq!(wf_wave["success"], true);
-    assert_eq!(wf_wave["virtual_space_simulation"], true);
+    assert_eq!(wf_wave["mode"], "canned");
+    assert_eq!(wf_wave["executed"], false);
+    assert!(wf_wave["trajectory"]["summary"]
+        .as_str()
+        .unwrap_or("")
+        .contains("Not executed"));
 
     let wf_explore = dispatch(
         Command::RunAiBehaviorWorkflow {

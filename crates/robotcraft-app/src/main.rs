@@ -486,7 +486,9 @@ impl RobotCraftGui {
             },
             &self.store,
         ));
-        self.status_message = "EMERGENCY STOP ACTIVATED: ALL ACTUATORS DISABLED".to_string();
+        self.linear_x = 0.0;
+        self.angular_z = 0.0;
+        self.status_message = estop_status_message(&res);
         self.telemetry_data = Some(res);
     }
 }
@@ -1665,11 +1667,18 @@ impl eframe::App for RobotCraftGui {
                             cols[0].group(|ui| {
                                 ui.colored_label(cyan, "HARDWARE ID");
                                 ui.heading(telem["hardware_id"].as_str().unwrap_or(""));
-                                ui.label(format!("Armed: {}", telem["is_armed"]));
+                                ui.label(match telem["is_armed"].as_bool() {
+                                    Some(true) => "Armed: yes",
+                                    Some(false) => "Armed: no",
+                                    None => "Armed: not reported",
+                                });
                             });
                             cols[1].group(|ui| {
                                 ui.colored_label(Color32::from_rgb(52, 211, 153), "BATTERY LEVEL");
-                                ui.heading(format!("{:.1}%", telem["battery_percentage"].as_f64().unwrap_or(0.0)));
+                                match telem["battery_percentage"].as_f64() {
+                                    Some(pct) => ui.heading(format!("{pct:.1}%")),
+                                    None => ui.heading("not reported"),
+                                };
                                 if let Some(volts) = telem.get("voltage").and_then(|v| v.as_f64()) {
                                     ui.label(format!("Voltage: {volts:.2} V"));
                                 } else {
@@ -1969,6 +1978,22 @@ impl eframe::App for RobotCraftGui {
     }
 }
 
+/// Status line after an e-stop: says who acknowledged, never claims more.
+fn estop_status_message(res: &serde_json::Value) -> String {
+    let acked: Vec<&str> = res["acknowledged_by"]
+        .as_array()
+        .map(|rows| rows.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default();
+    if acked.is_empty() {
+        "E-STOP sent: no peer acknowledged (no live robot reachable). Sliders zeroed.".to_string()
+    } else {
+        format!(
+            "E-STOP acknowledged by {}. Sliders zeroed.",
+            acked.join(", ")
+        )
+    }
+}
+
 /// The browser viewer ships inside the binary, so no repo checkout or install path is needed.
 const BUNDLED_VIEWER_HTML: &str = include_str!("../../../web/three_viewer.html");
 
@@ -2055,6 +2080,14 @@ mod tests {
         app.trigger_estop();
         assert_eq!(app.linear_x, 0.0);
         assert_eq!(app.angular_z, 0.0);
+    }
+
+    #[test]
+    fn estop_message_never_claims_an_unacknowledged_stop() {
+        let none = serde_json::json!({ "acknowledged_by": [] });
+        assert!(estop_status_message(&none).contains("no peer acknowledged"));
+        let yahboom = serde_json::json!({ "acknowledged_by": ["yahboom-mcp"] });
+        assert!(estop_status_message(&yahboom).contains("acknowledged by yahboom-mcp"));
     }
 
     #[test]

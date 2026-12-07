@@ -1,8 +1,9 @@
 //! RobotCraft Hardware Abstraction Layer (HAL).
 //!
-//! Provides protocol framing, telemetry parsing, and connection abstractions
-//! for quadrupeds (Unitree Go1/Go2), differential rovers (Yahboom), serial microcontrollers,
-//! and native ROS 2 topic streams.
+//! RobotCraft is the cockpit in front of the robotics MCP fleet, not a robot driver. This crate
+//! talks to sibling fleet servers over HTTP (`peers`) and holds studio fixtures for robots that
+//! have no live peer. It has no ROS, serial, zenoh, UDP or websocket transport, by design: live
+//! hardware stays in the peer servers.
 #![deny(clippy::unwrap_used)]
 #![deny(clippy::expect_used)]
 #![deny(clippy::panic)]
@@ -21,9 +22,9 @@ pub enum HardwareKind {
     SaschibotService,
     NoriRoboticsA3,
     NoetixBumiHumanoid,
-    Ros2Bridge,
-    GazeboSimulation,
-    SerialMicrocontroller,
+    AerialDrone,
+    /// A robot id RobotCraft does not know.
+    Unknown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -33,140 +34,98 @@ pub struct TwistVelocity {
     pub angular_z: f32,
 }
 
+/// Telemetry card body. A fixture carries `fixture: true`, no battery, no temperatures,
+/// zero velocity and `is_armed: false`: it describes the robot's shape, not a state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TelemetrySnapshot {
     pub hardware_id: String,
     pub kind: HardwareKind,
-    pub battery_percentage: f32,
+    pub fixture: bool,
+    /// Actuated joints or motors in the robot model.
+    pub motor_count: usize,
+    pub battery_percentage: Option<f32>,
     pub is_armed: bool,
     pub emergency_stopped: bool,
     pub motor_temperatures_c: Vec<f32>,
     pub current_velocity: TwistVelocity,
-    pub timestamp_ms: u64,
+    /// `None` for a fixture: it was never measured.
+    pub timestamp_ms: Option<u64>,
 }
 
 pub struct HardwareAdapter;
 
 impl HardwareAdapter {
-    pub fn mock_telemetry(kind: HardwareKind) -> TelemetrySnapshot {
-        match kind {
-            HardwareKind::UnitreeQuadruped => TelemetrySnapshot {
-                hardware_id: "UNITREE-GO2-PRO-881".to_string(),
-                kind: HardwareKind::UnitreeQuadruped,
-                battery_percentage: 84.5,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![
-                    38.2, 39.1, 41.0, 40.5, 37.8, 38.6, 42.1, 41.8, 39.0, 39.5, 40.2, 41.1,
-                ],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.0,
-                    linear_y: 0.0,
-                    angular_z: 0.0,
-                },
-                timestamp_ms: 1762234000000,
+    /// Studio fixture for a robot with no live peer. Nothing in it is a measurement.
+    pub fn fixture_telemetry(kind: HardwareKind) -> TelemetrySnapshot {
+        let (hardware_id, motor_count) = match kind {
+            HardwareKind::UnitreeQuadruped => ("FIXTURE-UNITREE-GO2", 12),
+            HardwareKind::YahboomRover => ("FIXTURE-YAHBOOM-RASPBOT", 4),
+            HardwareKind::LoonaPetbot => ("FIXTURE-KEYI-LOONA-KY004", 6),
+            HardwareKind::SaschibotService => ("FIXTURE-SASCHIBOT", 14),
+            HardwareKind::NoriRoboticsA3 => ("FIXTURE-NORI-A3", 16),
+            HardwareKind::NoetixBumiHumanoid => ("FIXTURE-NOETIX-BUMI", 21),
+            HardwareKind::AerialDrone => ("FIXTURE-TELLO-CLASS-AERIAL", 4),
+            HardwareKind::Unknown => ("FIXTURE-UNKNOWN-ROBOT", 0),
+        };
+        TelemetrySnapshot {
+            hardware_id: hardware_id.to_string(),
+            kind,
+            fixture: true,
+            motor_count,
+            battery_percentage: None,
+            is_armed: false,
+            emergency_stopped: false,
+            motor_temperatures_c: Vec::new(),
+            current_velocity: TwistVelocity {
+                linear_x: 0.0,
+                linear_y: 0.0,
+                angular_z: 0.0,
             },
-            HardwareKind::YahboomRover => TelemetrySnapshot {
-                hardware_id: "YAHBOOM-ROBOT-02".to_string(),
-                kind: HardwareKind::YahboomRover,
-                battery_percentage: 91.0,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![32.0, 32.5, 33.1, 32.8],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.0,
-                    linear_y: 0.0,
-                    angular_z: 0.0,
-                },
-                timestamp_ms: 1762234000000,
-            },
-            HardwareKind::LoonaPetbot => TelemetrySnapshot {
-                hardware_id: "KEYI-LOONA-KY004".to_string(),
-                kind: HardwareKind::LoonaPetbot,
-                battery_percentage: 89.5,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![
-                    34.0, 34.2, // 2x BLDC Wheels
-                    33.1, 33.5, // 2x Brushed DC Body Posture
-                    30.5, 30.8, // 2x Planetary Gear Ears
-                ],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.0,
-                    linear_y: 0.0,
-                    angular_z: 0.0,
-                },
-                timestamp_ms: 1762234000000,
-            },
-            HardwareKind::SaschibotService => TelemetrySnapshot {
-                hardware_id: "SASCHIBOT-MOBILE-P6".to_string(),
-                kind: HardwareKind::SaschibotService,
-                battery_percentage: 94.2,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![
-                    28.4, 29.1, 31.0, 30.5, 33.2, 34.0, 31.5, 32.2, 29.8, 30.1, 32.4, 33.1, 30.9,
-                    31.2,
-                ],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.25,
-                    linear_y: 0.0,
-                    angular_z: 0.05,
-                },
-                timestamp_ms: 1762234000000,
-            },
-            HardwareKind::NoriRoboticsA3 => TelemetrySnapshot {
-                hardware_id: "NORI-A3-BIMANUAL-01".to_string(),
-                kind: HardwareKind::NoriRoboticsA3,
-                battery_percentage: 88.0,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![
-                    35.2, 36.1, 37.4, 38.0, 36.5, 35.8, 34.9, 36.2, 37.1, 38.4, 36.9, 35.5, 34.2,
-                    35.0, 33.8, 34.1,
-                ],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.15,
-                    linear_y: 0.0,
-                    angular_z: 0.10,
-                },
-                timestamp_ms: 1762234000000,
-            },
-            HardwareKind::NoetixBumiHumanoid => TelemetrySnapshot {
-                hardware_id: "NOETIX-BUMI-HUMANOID-EDU".to_string(),
-                kind: HardwareKind::NoetixBumiHumanoid,
-                battery_percentage: 92.5,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![
-                    36.0, 37.2, 39.5, 38.1, 37.0, 36.5, // Left leg
-                    36.2, 37.0, 39.1, 38.4, 37.2, 36.8, // Right leg
-                    35.0, // Lumbar
-                    34.0, 35.2, 33.5, // Left arm
-                    34.1, 35.0, 33.8, // Right arm
-                    32.0, 32.5, // Head
-                ],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.12,
-                    linear_y: 0.0,
-                    angular_z: 0.0,
-                },
-                timestamp_ms: 1762234000000,
-            },
-            _ => TelemetrySnapshot {
-                hardware_id: "GENERIC-ROBOT-VIRTUAL".to_string(),
-                kind,
-                battery_percentage: 100.0,
-                is_armed: true,
-                emergency_stopped: false,
-                motor_temperatures_c: vec![25.0, 25.0],
-                current_velocity: TwistVelocity {
-                    linear_x: 0.0,
-                    linear_y: 0.0,
-                    angular_z: 0.0,
-                },
-                timestamp_ms: 1762234000000,
-            },
+            timestamp_ms: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ALL: [HardwareKind; 8] = [
+        HardwareKind::UnitreeQuadruped,
+        HardwareKind::YahboomRover,
+        HardwareKind::LoonaPetbot,
+        HardwareKind::SaschibotService,
+        HardwareKind::NoriRoboticsA3,
+        HardwareKind::NoetixBumiHumanoid,
+        HardwareKind::AerialDrone,
+        HardwareKind::Unknown,
+    ];
+
+    #[test]
+    fn fixtures_claim_no_state() {
+        for kind in ALL {
+            let snap = HardwareAdapter::fixture_telemetry(kind.clone());
+            assert!(snap.fixture, "{kind:?}");
+            assert!(snap.hardware_id.starts_with("FIXTURE-"), "{kind:?}");
+            assert!(snap.battery_percentage.is_none(), "{kind:?}");
+            assert!(!snap.is_armed, "{kind:?}");
+            assert!(snap.motor_temperatures_c.is_empty(), "{kind:?}");
+            assert!(snap.timestamp_ms.is_none(), "{kind:?}");
+            assert_eq!(snap.current_velocity.linear_x, 0.0, "{kind:?}");
+            assert_eq!(snap.current_velocity.linear_y, 0.0, "{kind:?}");
+            assert_eq!(snap.current_velocity.angular_z, 0.0, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn fixture_motor_counts_match_the_models() {
+        assert_eq!(
+            HardwareAdapter::fixture_telemetry(HardwareKind::NoetixBumiHumanoid).motor_count,
+            21
+        );
+        assert_eq!(
+            HardwareAdapter::fixture_telemetry(HardwareKind::UnitreeQuadruped).motor_count,
+            12
+        );
     }
 }

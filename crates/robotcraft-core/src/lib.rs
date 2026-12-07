@@ -149,13 +149,13 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
             json!({
                 "success": true,
                 "available_robots": [
-                    { "id": "saschibot", "name": "Saschibot Mobile Service Bot P6", "dof": 14, "protocol": "Micro-ROS / STS3215 Bus", "has_cad": true, "has_three_js": true },
-                    { "id": "nori_a3", "name": "NoriRobotics A3 Mobile Manipulator", "dof": 16, "protocol": "ROS2 DDS / Feetech", "has_cad": true, "has_three_js": true },
-                    { "id": "noetix_bumi", "name": "Noetix Bumi Humanoid Robot", "dof": 21, "protocol": "ROS2 Bridge / Jetson Orin", "has_cad": true, "has_three_js": true },
+                    { "id": "saschibot", "name": "Saschibot Mobile Service Bot P6", "dof": 14, "protocol": "studio fixture, no transport", "hardware": "in design", "has_cad": true, "has_three_js": true },
+                    { "id": "nori_a3", "name": "NoriRobotics A3 Mobile Manipulator", "dof": 16, "protocol": "studio fixture; norirobotics-mcp :11970 not wired yet", "hardware": "absent", "has_cad": true, "has_three_js": true },
+                    { "id": "noetix_bumi", "name": "Noetix Bumi Humanoid Robot", "dof": 21, "protocol": "studio fixture; bumi-mcp :10774 not wired yet", "hardware": "absent", "has_cad": true, "has_three_js": true },
                     { "id": "loona_petbot", "name": "KEYi Tech Loona Petbot (KY004)", "dof": 6, "protocol": "loona-mcp :11069 (KY004 mTLS :9676 / Binary :13579)", "has_cad": true, "has_three_js": true, "peer": "loona-mcp" },
-                    { "id": "unitree_go2", "name": "Unitree Go2 Pro Quadruped", "dof": 12, "protocol": "UDP / Low-Level", "has_cad": false, "has_three_js": true },
+                    { "id": "unitree_go2", "name": "Unitree Go2 Pro Quadruped", "dof": 12, "protocol": "studio fixture; unitree-mcp :11052 (MuJoCo sim) not wired yet", "hardware": "absent", "has_cad": false, "has_three_js": true },
                     { "id": "yahboom_rover", "name": "Yahboom ROSMASTER X3 Rover", "dof": 4, "protocol": "yahboom-mcp :10892", "has_cad": false, "has_three_js": true, "peer": "yahboom-mcp" },
-                    { "id": "craftarm_6dof", "name": "CraftArm Industrial 6-DOF Manipulator", "dof": 6, "protocol": "CAN Bus / Micro-ROS", "has_cad": true, "has_three_js": true },
+                    { "id": "craftarm_6dof", "name": "CraftArm Industrial 6-DOF Manipulator", "dof": 6, "protocol": "studio fixture, no transport", "hardware": "none", "has_cad": true, "has_three_js": true },
                     { "id": "tello_class_aerial", "name": "Ryze Tello Class Aerial (thin UDP)", "dof": 4, "protocol": "open-drone-mcp :11222 (MCP + safety harness)", "has_cad": false, "has_three_js": false, "peer": "open-drone-mcp" }
                 ]
             })
@@ -316,7 +316,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 2.0, "left_shoulder_lift": 0.8, "left_elbow": -1.2, "wrist": 0.3, "base_x": 0.0, "base_y": 0.0 },
                             { "t_sec": 3.0, "left_shoulder_lift": 0.0, "left_elbow": 0.0, "wrist": 0.0, "base_x": 0.0, "base_y": 0.0 }
                         ],
-                        "summary": "Saschibot raised left arm with STS3215 servo, executed friendly wave and greeted user in virtual space."
+                        "summary": "Canned keyframes for a left-arm wave. Not executed on any robot or simulator."
                     })
                 }
                 ("saschibot" | "saschi", "bimanual_caddy_pickup") => {
@@ -328,7 +328,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 2.5, "lift_m": 0.35, "arms_pitch": 0.45, "grippers_mm": 12.0, "base_x": 0.5 },
                             { "t_sec": 4.0, "lift_m": 0.20, "arms_pitch": 0.0, "grippers_mm": 12.0, "base_x": 0.0 }
                         ],
-                        "summary": "Saschibot extended 3-stage column mast, advanced base, closed Robonine parallel grippers and securely docked caddy."
+                        "summary": "Canned keyframes for a mast lift, base advance and gripper close around a caddy. Not executed on any robot or simulator."
                     })
                 }
                 ("nori_a3" | "nori", "explore_and_map") => {
@@ -341,7 +341,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 6.0, "base_x": 0.5, "base_y": 1.2, "yaw": std::f32::consts::PI, "rplidar_rpm": 600.0, "lift_m": 0.15 },
                             { "t_sec": 8.0, "base_x": 0.0, "base_y": 0.0, "yaw": 0.0, "rplidar_rpm": 600.0, "lift_m": 0.12 }
                         ],
-                        "summary": "NoriRobotics A3 traversed boundary contour with RPLiDar C1 360° point cloud generation and SLAM waypoint loop closure."
+                        "summary": "Canned keyframes for a closed base loop with the lidar spinning. Not executed; no scan or map was produced."
                     })
                 }
                 ("noetix_bumi" | "bumi", "stand_and_balance") => {
@@ -353,7 +353,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 3.0, "hips_pitch": 0.0, "knees": 0.1, "ankles": 0.0, "com_z": 0.85 },
                             { "t_sec": 4.5, "hips_pitch": 0.05, "knees": 0.1, "ankles": 0.0, "com_z": 0.85 }
                         ],
-                        "summary": "Noetix Bumi executed Zero-Moment Point (ZMP) inverted pendulum balance trajectory, rising smoothly to stable upright stance."
+                        "summary": "Canned keyframes from crouch to upright stance. Not executed; no balance controller ran."
                     })
                 }
                 ("loona_petbot" | "loona" | "ky004" | "petbot", _) => {
@@ -368,7 +368,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 2.0, "ear_l_rad": 0.3, "ear_r_rad": 1.4, "body_pitch_rad": -0.25, "wheel_omega": -1.2, "frame_hex": "ff 02 00 01 00 32 00 32 03 7f" },
                             { "t_sec": 3.2, "ear_l_rad": 0.9, "ear_r_rad": 0.9, "body_pitch_rad": 0.45, "wheel_omega": 0.0, "frame_hex": "ff 03 00 00 00 10 00 00 04 7f" }
                         ],
-                        "summary": "KEYi Loona (KY004) executed 6-DOF expressive ear wiggle, body posture bow, and BLDC pirouette synchronized with Boomy (yahboom-mcp)."
+                        "summary": "Canned keyframes and example frames for an ear wiggle, bow and turn. Not executed; no frame was sent to Loona or Boomy."
                     })
                 }
                 _ => {
@@ -379,7 +379,7 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
                             { "t_sec": 2.0, "linear_x": 0.3, "angular_z": 0.1 },
                             { "t_sec": 4.0, "linear_x": 0.0, "angular_z": 0.0 }
                         ],
-                        "summary": format!("Autonomous motion trajectory simulated for {robot_id} in virtual space")
+                        "summary": format!("Generic canned keyframes for {robot_id}. Not executed on any robot or simulator.")
                     })
                 }
             };
@@ -387,8 +387,10 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
             json!({
                 "success": true,
                 "robot_id": robot_id,
-                "workflow_dispatched": workflow_type,
-                "virtual_space_simulation": true,
+                "workflow": workflow_type,
+                "mode": "canned",
+                "executed": false,
+                "note": "Canned keyframes only. No planner ran and nothing was sent to a robot or simulator.",
                 "trajectory": trajectory
             })
         }
@@ -412,20 +414,33 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
             }
         }
         Command::EmergencyStop { reason } => {
-            let yahboom = if peers::yahboom_base().is_some() {
+            let (yahboom, acknowledged) = if peers::yahboom_base().is_some() {
                 match peers::yahboom_stop_all() {
-                    Ok(body) => json!({ "attempted": true, "peer": body }),
-                    Err(err) => json!({ "attempted": true, "error": err }),
+                    Ok(body) => {
+                        let ok = stop_acknowledged(&body);
+                        (
+                            json!({ "attempted": true, "acknowledged": ok, "peer": body }),
+                            ok,
+                        )
+                    }
+                    Err(err) => (
+                        json!({ "attempted": true, "acknowledged": false, "error": err }),
+                        false,
+                    ),
                 }
             } else {
-                json!({ "attempted": false, "disabled": true })
+                (
+                    json!({ "attempted": false, "acknowledged": false, "disabled": true }),
+                    false,
+                )
             };
             json!({
-                "success": true,
-                "emergency_stop": "ACTIVATED",
-                "motors_disabled": true,
+                "success": acknowledged,
+                "emergency_stop": "requested",
+                "acknowledged_by": if acknowledged { json!(["yahboom-mcp"]) } else { json!([]) },
                 "reason": reason,
                 "yahboom": yahboom,
+                "note": "Only yahboom-mcp receives stop_all in this build. Other robots have no live peer. success is true only when a peer acknowledged the stop.",
                 "timestamp_utc": chrono::Utc::now().to_rfc3339()
             })
         }
@@ -518,6 +533,12 @@ pub async fn dispatch(cmd: Command, _store: &DatabaseStore) -> Value {
     }
 }
 
+/// A stop counts only when the peer answered without an HTTP error and did not say `success: false`.
+pub fn stop_acknowledged(body: &Value) -> bool {
+    body.get("http_status").is_none()
+        && body.get("success").and_then(|v| v.as_bool()) != Some(false)
+}
+
 fn hardware_kind(robot_id: &str) -> HardwareKind {
     match robot_id.to_lowercase().as_str() {
         "saschibot" | "saschi" | "saschirob" => HardwareKind::SaschibotService,
@@ -529,19 +550,19 @@ fn hardware_kind(robot_id: &str) -> HardwareKind {
         }
         "loona_petbot" | "loona" | "petbot" | "ky004" | "keyi_loona" => HardwareKind::LoonaPetbot,
         "tello" | "tello_class_aerial" | "open_drone" | "aerial_drone" | "ryze_tello" => {
-            HardwareKind::GazeboSimulation
+            HardwareKind::AerialDrone
         }
-        _ => HardwareKind::GazeboSimulation,
+        _ => HardwareKind::Unknown,
     }
 }
 
 fn fixture_telemetry(robot_id: &str) -> Value {
-    let telem = HardwareAdapter::mock_telemetry(hardware_kind(robot_id));
+    let telem = HardwareAdapter::fixture_telemetry(hardware_kind(robot_id));
     json!({
         "success": true,
         "live": false,
         "source": "studio-fixture",
-        "note": "Studio fixture. This robot has no live peer in RobotCraft.",
+        "note": "Studio fixture: robot shape only, no measured values. This robot has no live peer in RobotCraft.",
         "telemetry": telem
     })
 }
@@ -683,7 +704,8 @@ fn yahboom_telemetry_response() -> Value {
 }
 
 fn map_yahboom_telemetry(raw: &Value) -> Value {
-    let battery = raw.get("battery").and_then(|b| b.as_f64()).unwrap_or(0.0);
+    // Missing values stay null: a live card never shows a number the robot did not send.
+    let battery = raw.get("battery").and_then(|b| b.as_f64());
     let linear = raw
         .pointer("/velocity/linear")
         .and_then(|v| v.as_f64())
@@ -693,12 +715,13 @@ fn map_yahboom_telemetry(raw: &Value) -> Value {
         .and_then(|v| v.as_f64())
         .unwrap_or(0.0);
     json!({
-        "hardware_id": "YAHBOOM-ROSMASTER",
+        "hardware_id": "YAHBOOM-RASPBOT",
         "kind": "YahboomRover",
+        "fixture": false,
         "battery_percentage": battery,
         "voltage": raw.get("voltage").cloned().unwrap_or(Value::Null),
-        "is_armed": true,
-        "emergency_stopped": false,
+        "is_armed": Value::Null,
+        "emergency_stopped": Value::Null,
         "motor_temperatures_c": [],
         "current_velocity": { "linear_x": linear, "linear_y": 0.0, "angular_z": angular },
         "imu": raw.get("imu").cloned().unwrap_or(Value::Null),
