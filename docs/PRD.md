@@ -15,12 +15,15 @@
 
 Robotics development currently suffers from extreme fragmentation: kinematics tools, ROS topic bridges, physics simulators (Gazebo, MuJoCo, Isaac Sim), and hardware drivers (Unitree quadrupeds, Yahboom rovers, LimX bipeds, 6-DOF arms) operate as detached silos.
 
-**The RobotCraft Solution (shipped in 0.3.0):**
+**The RobotCraft Solution (current main, after the 0.3.0 release):**
 RobotCraft is the workstation in front of the fleet, not a second driver for every robot.
 - Command bus for CLI, stdio MCP, and the egui studio.
-- HTTP peers: `yahboom-mcp` (`:10892`), `vla-mcp` (`:11024`), `isaac-mcp` (`:11049`).
-- Confirm gate before Yahboom motion, a VLA weight download, and an Isaac job start.
-- Nori URDF loaded from disk (`nori.expanded.urdf`, or `ROBOTCRAFT_NORI_URDF`). The 3D view and joint sliders use that pose. Meshes are not loaded.
+- HTTP peers: `yahboom-mcp` (`:10892`), `vla-mcp` (`:11024`), `isaac-mcp` (`:11049`), `loona-mcp` (`:11069`), `open-drone-mcp` (`:11222`, health probe only).
+- Confirm gate before Yahboom motion, active Loona TX, a VLA weight download, and an Isaac job start.
+- Nori URDF loaded from disk: `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (File > Open URDF...). No built-in path. The 3D view and joint sliders use that pose. Meshes are not loaded.
+- 2D LIDAR floorplan patrol dojo (`dojo2d.rs`): simulated ray-cast, A* patrol path, doorway clearance.
+- 8-menu craft bar, Help center with bundled skills, `Ctrl+J` chat dock, `Ctrl+Wheel` zoom.
+- Next: data-driven peer registry for the whole robotics fleet. See [docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md](plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).
 - VLA studio lists dataset episodes and marks rows whose source matches the selected robot.
 - Studio fixtures for Saschibot, Bumi, Unitree, CraftArm, and for Nori when the URDF file is missing. Fixtures are labeled `studio-fixture`.
 
@@ -39,11 +42,13 @@ Numerical IK, RRT*, Gazebo, and MuJoCo are not in this build. Isaac is a probe p
    - `yahboom-mcp` health, telemetry, tool, move, and stop.
    - `vla-mcp` status, tool list, fleet bridge, episode list, and the whitelist in the README.
    - `isaac-mcp` health, scene list, and `POST /api/jobs/start`.
-   - `ROBOTCRAFT_YAHBOOM_URL`, `ROBOTCRAFT_VLA_URL`, `ROBOTCRAFT_ISAAC_URL`, `ROBOTCRAFT_NORI_URDF`. `off` disables a peer.
+   - `loona-mcp` health, status, and tool calls (active TX confirm-gated). `open-drone-mcp` health probe.
+   - `ROBOTCRAFT_YAHBOOM_URL`, `ROBOTCRAFT_VLA_URL`, `ROBOTCRAFT_ISAAC_URL`, `ROBOTCRAFT_LOONA_URL`, `ROBOTCRAFT_OPEN_DRONE_URL`, `ROBOTCRAFT_NORI_URDF`. `off` disables a peer.
 3. **Safety fences:**
    - Yahboom motion verbs, VLA `download`, and Isaac job start require `confirm`.
    - Stop, zero twist, and e-stop may post `POST /api/v1/stop_all` with no confirm flag.
-   - Tests cover the hold paths. The Nori URDF test reads the file on this machine. Peer hold tests do not call the servers.
+   - Tests cover the hold paths. The Nori URDF file test is `#[ignore]` and needs `ROBOTCRAFT_NORI_URDF`; the dispatch test poses a bundled fixture URDF. Peer hold tests do not call the servers.
+   - E-stop reports success only when a peer acknowledged it. Fixtures and canned workflows never claim a measured state or an executed motion.
 4. **Command bus:**
    - CLI, MCP `tools/call`, and the studio go through `robotcraft_core::dispatch`.
 
@@ -66,7 +71,8 @@ In accordance with [`CRAFT_MENU_BAR_STANDARD.md`](../../mcp-central-docs/standar
   - `Commands`: Solve Inverse Kinematics, Plan Collision-Free Path, Step Simulation, Probe Hardware Adapters, Emergency Stop (`Space`).
   - `Window`: Reset Layout, 3D Viewport, Joint Control Drawer, Telemetry Terminal.
   - `Help` (Mandatory 5-Dialog Suite): `Command Palette...` (`Ctrl+K`), `Keyboard Shortcuts...` (`F1`), `Project Files & Docs...`, `Licenses & Notices...`, `About RobotCraft`.
-- **Shipped chrome (0.3.0):** File, Robots, View, Security, Help (About only). Sidebar workspaces include the 3D viewport, telemetry, teleop, kinematics, fleet list, Yahboom deck, and VLA studio. Nori in the viewport is the URDF pose, with joint sliders under the view. The fleet page probes Isaac. The 8-menu bar and the five-dialog Help suite are not built.
+- **Shipped chrome (0.3.0 release):** File, Robots, View, Security, Help (About only). Sidebar workspaces include the 3D viewport, telemetry, teleop, kinematics, fleet list, Yahboom deck, and VLA studio. Nori in the viewport is the URDF pose, with joint sliders under the view. The fleet page probes Isaac.
+- **Chrome on main since 0.3.0:** the 8-menu bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) and the Help center (command palette, shortcuts, docs, licenses, About, bundled skills) are built. File has Open URDF.... The 2D LIDAR patrol dojo is its own workspace. Pattern 2 viewport-centric navigation is still partial.
 - **Behavioral Mechanics:** Dark theme by default. `--smoke` on the desktop binary runs `Command::Status` and exits without a window. The 3D viewport is a local drawing.
 
 ---

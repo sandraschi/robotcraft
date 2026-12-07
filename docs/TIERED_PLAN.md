@@ -31,7 +31,8 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 ### Tier 2 — CLI, MCP, peers
 - [x] `robotcraft-cli`. Output is JSON. There is no `--json` flag.
 - [x] Stdio MCP `2026-07-28` (`--mcp`). Eighteen tools, including `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, and `robotcraft_skill_read`.
-- [x] HTTP peers in `robotcraft-hal`: `yahboom-mcp` `:10892`, `loona-mcp` `:11069`, `vla-mcp` `:11024`, `isaac-mcp` `:11049`.
+- [x] HTTP peers in `robotcraft-hal`: `yahboom-mcp` `:10892`, `loona-mcp` `:11069`, `vla-mcp` `:11024`, `isaac-mcp` `:11049`, `open-drone-mcp` `:11222` (health probe only).
+- [ ] Data-driven peer registry for the robotics fleet (overhaul plan Phase 2).
 - [ ] MuJoCo and Gazebo clients. Isaac is health, scenes, and a confirmed job start.
 - [x] Desktop `--smoke` runs status and exits. It does not open a window.
 
@@ -47,4 +48,9 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 - [ ] Fleet UI/UX Pattern 2 adherence: viewport-centric navigation, top button row mapped to View toggles, panel visibility managed via `View` / `Window`.
 - [ ] Tofu Guard verification (100% font glyph coverage, zero tofu placeholder boxes).
 - [x] Headless `--smoke` parity validation.
-- [ ] Standalone release binary packaging and NSIS installer.
+- [x] Standalone release binary packaging and NSIS installer (v0.3.0 shipped `robotcraft.exe`, `robotcraft-cli.exe`, `robotcraft-0.3.0-setup.exe`, mcpb, SHA256SUMS).
+- [x] CI: fmt, clippy `-D warnings`, tests on Windows and Ubuntu.
+
+## Overhaul (2026-12)
+
+Phases 1 to 3 (hygiene, peer registry, depth) are tracked in [plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md](plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).
