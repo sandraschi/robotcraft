@@ -7,7 +7,7 @@
 
 **RobotCraft** is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet: it shows peer telemetry, poses URDF models, runs planar forward kinematics and a 2D LIDAR patrol dojo, and sends confirm-gated tele-op to the fleet servers that own the hardware. It is not a second driver for every robot. Inverse kinematics and a Gazebo bridge are planned, not built; MuJoCo runs through the confirm-gated `sim_step` (see the feature matrix below).
 
-> **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.pdf) ([source files](docs/booklet/)).
+> **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.pdf) ([source files](docs/booklet/)).
 >
 > **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 23-Tool MCP](docs/04_cli_and_mcp.md)
 
