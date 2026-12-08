@@ -1,3 +1,61 @@
+# RobotCraft v0.4.0
+
+Changes since v0.3.0:
+
+- docs: Phase 3.5 done, URDF meshes and crates described
+- feat(3d): URDF via urdf-rs + k, shaded STL meshes in the studio (3.5)
+- docs: Phase 3 state in README matrix, CHANGELOG, CLI guide and plan
+- feat(core): Bumi and Nori A3 fixtures say 'no hardware yet'
+- feat(cli): hil-boomy, a Boomy hardware-in-the-loop check you run and watch
+- feat: Saschibot in MuJoCo end to end via mujoco-mcp (sim_step)
+- feat(app): Saschibot posed from its URDF; keyframe preview in the 3D viewport
+- style: cargo fmt
+- feat(core): Saschibot URDF built in, CAD plan on ingested assets, spec, URDF-joint keyframes
+- docs,test: provenance and lineage say what was copied; path guard covers docs, assets, simulation
+- docs(saschibot): no machine paths in the ingested docs
+- ingest(assets/saschibot/models): part 2/2
+- ingest(assets/saschibot/models): Saschibot URDF, GLB, BOM and makerspace plan, part 1/2
+- ingest(simulation/saschibot): Saschibot files from rust-saschirob-mcp, part 5/5
+- ingest(simulation/saschibot): Saschibot files from rust-saschirob-mcp, part 4/5
+- ingest(simulation/saschibot): Saschibot files from rust-saschirob-mcp, part 3/5
+- ingest(simulation/saschibot): Saschibot files from rust-saschirob-mcp, part 2/5
+- ingest(simulation/saschibot): Saschibot files from rust-saschirob-mcp, part 1/5
+- ingest(docs/saschibot): Saschibot files from rust-saschirob-mcp, part 4/4
+- ingest(docs/saschibot): Saschibot files from rust-saschirob-mcp, part 3/4
+- ingest(docs/saschibot): Saschibot files from rust-saschirob-mcp, part 2/4
+- ingest(docs/saschibot): Saschibot files from rust-saschirob-mcp, part 1/4
+- ingest(assets/saschibot): Saschibot files from rust-saschirob-mcp, part 3/3
+- ingest(assets/saschibot): Saschibot files from rust-saschirob-mcp, part 2/3
+- ingest(assets/saschibot): Saschibot files from rust-saschirob-mcp, part 1/3
+- docs: Phase 2 registry, audit log and claim gate in README, HELP, guides
+- feat(app): Fleet workspace over the peer registry, on-disk audit store
+- feat(mcp,cli): peer_detail, peer_get, audit_log; on-disk audit store
+- feat(core): audit log, claim gate, e-stop fan-out, peer commands
+- feat(hal): data-driven peer registry for 15 robotics fleet servers
+- docs(plans): Phase 1 progress and evidence
+- chore: version 0.4.0 (pre-release planned), license MIT OR Apache-2.0
+- chore: remove em dashes from every tracked text file, add a guard test
+- docs(plan): em dashes out of TIERED_PLAN headings
+- docs(help): HELP.md, in-app Help and workflow skill match the code
+- docs: align README, PRD, TIERED_PLAN and sub-guides with the code
+- ci: fmt, clippy -D warnings and tests on windows and ubuntu
+- fix(mcp,hal): notifications get no reply, BOM-safe stdin, per-peer headers
+- fix: fixtures, workflows and e-stop stop claiming what did not happen
+- fix(app): bundle the browser viewer, add File > Open URDF...
+- ... and 22 more commits (see git log v0.3.0..HEAD)
+
+## Install
+
+Download the per-user `robotcraft-0.4.0-setup.exe` (no admin rights, adds a
+Start Menu entry and an uninstaller) or the plain `.exe` files below.
+`SHA256SUMS.txt` lists the checksums. The owner's manual is attached as PDF
+(print, A5) and EPUB (phone, tablet, e-reader). The exes are unsigned:
+Windows SmartScreen may ask, choose "More info" then "Run anyway".
+
+---
+
+_Previous release notes, kept for reference (full history in CHANGELOG.md):_
+
 # 0.4.0 (unreleased; planned as a pre-release)
 
 Overhaul Phase 1, hygiene and truth. Plan: `docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md`.
