@@ -135,18 +135,9 @@ pub fn tick(app: &mut RobotCraftGui, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
-/// Rotate link positions by the base yaw and shift by the base translation.
+/// Turn link poses by the base yaw and shift them by the base translation.
 pub fn base_transform(links: &[urdf::LinkPose], base: [f32; 3]) -> Vec<urdf::LinkPose> {
-    let (s, c) = base[2].sin_cos();
-    links
-        .iter()
-        .map(|l| {
-            let mut out = l.clone();
-            out.x = c * l.x - s * l.y + base[0];
-            out.y = s * l.x + c * l.y + base[1];
-            out
-        })
-        .collect()
+    urdf::apply_base(links, base)
 }
 
 /// Banner and controls above the viewport.
@@ -199,6 +190,10 @@ mod tests {
             sx: 0.1,
             sy: 0.1,
             sz: 0.1,
+            qx: 0.0,
+            qy: 0.0,
+            qz: 0.0,
+            qw: 1.0,
         };
         let out = base_transform(&[link], [0.2, 0.0, std::f32::consts::FRAC_PI_2]);
         assert!((out[0].x - 0.2).abs() < 1e-5);

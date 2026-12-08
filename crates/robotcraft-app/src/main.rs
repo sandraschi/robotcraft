@@ -11,6 +11,7 @@
 mod dojo_ui;
 mod fleet_ui;
 mod help_ui;
+mod mesh_view;
 mod preview;
 
 use databasecraft_store::DatabaseStore;
@@ -365,6 +366,27 @@ impl RobotCraftGui {
         }
     }
 
+    /// Re-pose the loaded model after a slider change without re-reading the URDF and its
+    /// meshes. Falls back to a full reload when nothing is loaded.
+    pub fn repose_urdf(&mut self) {
+        let Some(model) = self.urdf_model.as_ref() else {
+            self.reload_urdf();
+            return;
+        };
+        let links = robotcraft_core::urdf::pose_links(model, &self.urdf_joint_values);
+        let joints = robotcraft_core::urdf::movable_joints(model, &self.urdf_joint_values);
+        if let Some(obj) = self.urdf_pose.as_mut().and_then(|p| p.as_object_mut()) {
+            obj.insert(
+                "links".to_string(),
+                serde_json::to_value(links).unwrap_or(Value::Null),
+            );
+            obj.insert(
+                "joints".to_string(),
+                serde_json::to_value(joints).unwrap_or(Value::Null),
+            );
+        }
+    }
+
     pub fn reload_urdf(&mut self) {
         let joints = self.urdf_joint_values.clone();
         let path = preview::urdf_path_for(&self.selected_robot)
@@ -512,24 +534,7 @@ fn project_3d_point(
     zoom: f32,
     center: egui::Pos2,
 ) -> egui::Pos2 {
-    let scale = 150.0 * zoom;
-    let cos_y = yaw.cos();
-    let sin_y = yaw.sin();
-    let x1 = p[0] * cos_y - p[1] * sin_y;
-    let y1 = p[0] * sin_y + p[1] * cos_y;
-    let z1 = p[2];
-
-    let cos_p = pitch.cos();
-    let sin_p = pitch.sin();
-    let x2 = x1;
-    let y2 = y1 * cos_p - z1 * sin_p;
-    let z2 = y1 * sin_p + z1 * cos_p;
-
-    let depth = (1.0 + y2 * 0.20).max(0.15);
-    egui::pos2(
-        center.x + (x2 / depth) * scale,
-        center.y - (z2 / depth) * scale,
-    )
+    mesh_view::project(p, yaw, pitch, zoom, center).0
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1333,7 +1338,34 @@ impl eframe::App for RobotCraftGui {
                 } else {
                     None
                 };
-                if let Some(links) = urdf_links {
+                let mesh_model = if preview::urdf_path_for(&self.selected_robot).is_some()
+                    && self.urdf_robot == self.selected_robot
+                {
+                    self.urdf_model
+                        .as_ref()
+                        .map(|m| Arc::clone(&m.model))
+                        .filter(|m| !m.parts.is_empty())
+                } else {
+                    None
+                };
+                if let Some(model) = mesh_model {
+                    let base = if self.preview.is_some() {
+                        [self.virtual_x, self.virtual_y, self.virtual_yaw]
+                    } else {
+                        [0.0; 3]
+                    };
+                    mesh_view::draw_model(
+                        &painter,
+                        &model,
+                        &self.urdf_joint_values,
+                        base,
+                        self.viewer_yaw,
+                        self.viewer_pitch,
+                        self.viewer_zoom,
+                        vp_center,
+                        wire,
+                    );
+                } else if let Some(links) = urdf_links {
                     for link in links {
                         let x = link.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
                         let y = link.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
@@ -1516,7 +1548,7 @@ impl eframe::App for RobotCraftGui {
                         }
                     });
                     if dirty {
-                        self.reload_urdf();
+                        self.repose_urdf();
                     }
                 }
 

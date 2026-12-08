@@ -10,10 +10,12 @@ robotcraft-hal = { path = "../robotcraft-hal" }
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
-roxmltree.workspace = true
 databasecraft-store.workspace = true
 directories = "6.0.0"
 toml = "1.2.3"
+k = "0.32"
+mesh-loader = "0.1"
+urdf-rs = "0.9"
 
 [dev-dependencies]
 tokio.workspace = true

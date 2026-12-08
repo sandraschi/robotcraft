@@ -14,6 +14,7 @@ pub mod hil;
 pub mod i18n;
 pub mod keyframes;
 pub mod kinematics;
+pub mod model3d;
 pub mod saschibot;
 pub mod settings;
 pub mod sim;
