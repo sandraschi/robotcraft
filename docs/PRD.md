@@ -20,7 +20,7 @@ RobotCraft is the workstation in front of the fleet, not a second driver for eve
 - Command bus for CLI, stdio MCP, and the egui studio.
 - HTTP peers: `yahboom-mcp` (`:10892`), `vla-mcp` (`:11024`), `isaac-mcp` (`:11049`), `loona-mcp` (`:11069`), `open-drone-mcp` (`:11222`, health probe only).
 - Confirm gate before Yahboom motion, active Loona TX, a VLA weight download, and an Isaac job start.
-- Nori URDF loaded from disk: `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (File > Open URDF...). No built-in path. The 3D view and joint sliders use that pose. Meshes are not loaded.
+- Nori URDF loaded from disk: `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (File > Open URDF...). No built-in path. The 3D view and joint sliders use that pose. Its STL meshes are loaded from beside the URDF and drawn shaded (Phase 3.5).
 - 2D LIDAR floorplan patrol dojo (`dojo2d.rs`): simulated ray-cast, A* patrol path, doorway clearance.
 - 8-menu craft bar, Help center with bundled skills, `Ctrl+J` chat dock, `Ctrl+Wheel` zoom.
 - Next: data-driven peer registry for the whole robotics fleet. See [docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md](plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).

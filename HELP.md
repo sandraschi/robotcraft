@@ -32,7 +32,7 @@
 
 | Module / Function | Behavior & Exact Bounds |
 |---|---|
-| `urdf::load_urdf_file` / `pose_links` | Parses `<robot>` XML via `roxmltree`, keeps `revolute`, `continuous`, and `prismatic` joints, walks from `base_footprint` or `base_link` (512-node cycle guard), and clamps joint angles to `[lower, upper]` (or `[-pi, pi]` for `continuous`/unbounded joints). No built-in default path: with no path given it uses `ROBOTCRAFT_NORI_URDF`, then the `nori_urdf` user setting, else returns `not_configured: true`. Mesh STLs/GLBs are **not** loaded; mesh-only links fall back to `<collision>` boxes or a `4 cm` (`0.04 m`) cube. |
+| `urdf::load_urdf_file` / `pose_links` | Parses with `urdf-rs` and poses with `k` (`model3d.rs`): `revolute`, `continuous` and `prismatic` joints move, angles clamp to `[lower, upper]` (or `[-pi, pi]` for `continuous`/unbounded joints), and each link gets a position and an orientation quaternion. No built-in default path: with no path given it uses `ROBOTCRAFT_NORI_URDF`, then the `nori_urdf` user setting, else returns `not_configured: true`. STL meshes load (via `mesh-loader`) relative to the URDF folder or through `package://`, reduced to at most 2500 triangles each; an unreadable mesh is a warning and is left out. GLB is not read. |
 | `KinematicsSolver::forward_kinematics` | Planar 4-link forward kinematics starting at base height `z = 0.20 m` with link lengths `[0.25, 0.25, 0.15, 0.10]` m. Joint 0 applies base yaw (`0.05 m` offset); joints 1..3 accumulate pitch in `(x, z)`. |
 | `KinematicsSolver::validate_target_pose` | Evaluates Euclidean distance `d = sqrt(x^2 + y^2 + z^2)`. Rejects `d < 0.10 m` (self-collision zone) and `d > 0.85 m` (maximum arm reach). |
 | Hardcoded Kinematic Models | `Yahboom-ROSMASTER-X3` (4-DOF), `CraftArm-6DOF` (6-DOF), `Saschibot-Mobile-P6` (14-DOF), `NoriRobotics A3` (16-DOF), and `Noetix Bumi` (21-DOF). |
@@ -128,7 +128,7 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 
 - Numerical Inverse Kinematics (IK) solver and RRT* collision-free path planning with velocity limits (replacing canned AI workflow keyframes).
 - Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start).
-- STL/GLB mesh rendering in the 3D viewport (currently box/frame fallbacks) and `web/three_viewer.html` URDF loading.
+- GLB meshes (STL renders since Phase 3.5) and `web/three_viewer.html` URDF loading.
 - Full 8-menu Storytold Craft bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) across all workspaces. (Built on main since 0.3.0; Pattern 2 viewport navigation is still partial.)
 - Data-driven peer registry for the whole robotics fleet, persistent audit log, MuJoCo step, Boomy hardware-in-the-loop check: see [the overhaul plan](docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).
 - Workspace-wide `#![forbid(unsafe_code)]` attribute and Tofu Guard font-coverage verification.

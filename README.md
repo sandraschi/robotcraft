@@ -5,7 +5,7 @@
 ![MCP stdio](https://img.shields.io/badge/MCP-stdio-purple)
 ![ArtCraft harness](https://img.shields.io/badge/ArtCraft-harness-green)
 
-**RobotCraft** is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet: it shows peer telemetry, poses URDF models, runs planar forward kinematics and a 2D LIDAR patrol dojo, and sends confirm-gated tele-op to the fleet servers that own the hardware. It is not a second driver for every robot. Inverse kinematics and Gazebo or MuJoCo bridges are planned, not built (see the feature matrix below).
+**RobotCraft** is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet: it shows peer telemetry, poses URDF models, runs planar forward kinematics and a 2D LIDAR patrol dojo, and sends confirm-gated tele-op to the fleet servers that own the hardware. It is not a second driver for every robot. Inverse kinematics and a Gazebo bridge are planned, not built; MuJoCo runs through the confirm-gated `sim_step` (see the feature matrix below).
 
 > **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.3.0/robotcraft-manual-v0.3.0.pdf) ([source files](docs/booklet/)).
 >
@@ -28,7 +28,7 @@ Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crat
 | Crate | Role |
 |---|---|
 | `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, Loona on `:11069`, VLA on `:11024`, Isaac on `:11049`, open-drone on `:11222`. Fixture telemetry for robots with no peer. No ROS, serial or UDP transport, by design. |
-| `robotcraft-core` | `Command::dispatch`. URDF loader (Nori file), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), planar forward kinematics, reachability sphere. |
+| `robotcraft-core` | `Command::dispatch`. URDF loading and posing on `urdf-rs` + `k` with STL meshes (`model3d.rs`), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), planar forward kinematics, reachability sphere. |
 | `robotcraft-mcp` | Stdio MCP `2026-07-28` and `robotcraft-cli`. |
 | `robotcraft-app` | egui studio: 8-menu craft bar, local 3D viewport, 2D LIDAR Patrol Dojo, Yahboom deck, VLA studio, Help center & AI chat dock. |
 
@@ -50,7 +50,7 @@ Disable a peer with `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, `ROB
 
 ## Nori URDF
 
-`urdf` with no `--path` loads `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (studio: File > Open URDF..., stored in `settings.toml` in the platform config dir). There is no built-in default path; with neither set the call returns `not_configured: true`. The Nori A3 file is `models/nori_description/urdf/nori.expanded.urdf` in the norirobotics-mcp repo. The studio draws those link frames when Nori is selected. Joint sliders re-pose the same file. Mesh STLs are not loaded. A link with only a mesh uses its collision box, or a 4 cm cube.
+`urdf` with no `--path` loads `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (studio: File > Open URDF..., stored in `settings.toml` in the platform config dir). There is no built-in default path; with neither set the call returns `not_configured: true`. The Nori A3 file is `models/nori_description/urdf/nori.expanded.urdf` in the norirobotics-mcp repo. The studio draws those link frames when Nori is selected. Joint sliders re-pose the loaded model. The STL meshes next to the URDF (`../meshes/visual/*.stl`) load and draw shaded; a mesh that cannot be read is listed as a warning and left out.
 
 **Confirm.** `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, and `strafe_right` return `confirm_required` and do not post until `confirm` is true. A zero twist and `stop` / `stop_all` / e-stop post `stop_all` without that flag. VLA `download` is the only weight call that sends `X-VLA-Confirm: 1`, and only when `confirm` is true. `vla_training` and `vla_agentic_workflow` are rejected. Isaac `POST /api/jobs/start` also requires `confirm`.
 
@@ -112,10 +112,10 @@ estop --reason "operator halt"
 | Fleet workspace (egui), `peers` / `peer` / `peer-get` (CLI), `peer_detail` / `peer_get` (MCP) | Implemented | reads are a whitelist of GETs; no generic POST |
 | Teleoperator claim gate | Implemented | Boomy motion refused while teleoperator-mcp reports a claim |
 | Persistent audit log | Implemented | `robotcraft.db` in the data dir; every gated or stop command, held ones too; peer state changes (30 days) |
-| URDF loading and link posing | Implemented | any URDF by path; meshes not loaded |
+| URDF loading and link posing | Implemented | any URDF by path; `urdf-rs` + `k`, positions and orientations |
 | Saschibot URDF (built in) with telescoping mast, CAD plan on ingested assets, design spec | Implemented | `assets/saschibot/` from the archived rust-saschirob-mcp; `saschibot_spec` |
 | Workflow preview in the 3D viewport | Implemented | canned keyframes on the URDF joints, banner says not executed; Saschibot has mast up/down and dance |
-| URDF meshes (STL/GLB) | Planned | Phase 3.5; crates: urdf-rs 0.10, k 0.32, mesh-loader |
+| URDF meshes in the studio viewport | Implemented (STL) | `mesh-loader`, reduced to 2500 triangles per mesh, shaded; GLB not read; browser viewer still draws its own shapes |
 | Planar forward kinematics, reach sphere | Implemented | |
 | Numerical IK, RRT* | Planned | |
 | 2D LIDAR patrol dojo, A*, doorway check | Implemented | simulated rays on a fixed floorplan |
@@ -131,7 +131,7 @@ estop --reason "operator halt"
 
 **Does today:** Yahboom, Loona (`KY004`), VLA, and Isaac peers, confirm gates, labeled fixtures, Nori URDF posing in the viewport, 2D Vienna Altbau LIDAR/A* patrol dojo and doorway clearance analyzer, 8-menu craft bar, Help center + 3 bundled skills, `Ctrl+Wheel` zoom, FK + reachability tests, `--smoke` on the desktop binary.
 
-**Still open:** the Nori URDF must be chosen once (no built-in path). No Gazebo or MuJoCo client. Isaac is a probe and a confirmed job start, not a rendered twin. No Unitree or LimX transport. `14116` is not a listening port. `web/three_viewer.html` does not load the URDF.
+**Still open:** the Nori URDF must be chosen once (no built-in path). No Gazebo client; MuJoCo is the `sim_step` run only. Isaac is a probe and a confirmed job start, not a rendered twin. No Unitree or LimX transport. `14116` is not a listening port. `web/three_viewer.html` does not load the URDF.
 
 **Non-goals:** motion without confirm. A fixture must not be reported as live hardware. Voice wake stays on the fleet voice bus, not in this studio.
 

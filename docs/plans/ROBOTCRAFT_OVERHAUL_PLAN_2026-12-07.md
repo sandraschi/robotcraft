@@ -319,7 +319,7 @@ Found on the way: loona-mcp's `loona_connected` only means an IP is configured, 
 card is no longer shown live from it; a twist to a robot without a motion peer used to return
 `success: true, status: SIMULATED` although nothing ran.
 
-### Phase 3 (claude, 2026-12-07 23:53 to 2026-12-08 00:10; 3.5 open; exit not yet ticked by a second agent)
+### Phase 3 (claude, 2026-12-07 23:53 to 2026-12-08 00:10, 3.5 on 2026-12-08 05:24 to 05:40; exit not yet ticked by a second agent)
 
 | Step | State | Evidence |
 |---|---|---|
@@ -327,7 +327,7 @@ card is no longer shown live from it; a twist to a robot without a motion peer u
 | 3.2 MuJoCo end to end | done | `sim_step` live on Goliath: 2 s requested, 1235 steps, base pose returned, job stopped; ignored test passes here. Required fixing mujoco-mcp (8b7dc42): its runner crashed on any model with sensors |
 | 3.3 Boomy HIL | built, not run | `hil-boomy` refused tonight (yahboom bridge down), as designed. Needs Sandra with Boomy powered |
 | 3.4 Bumi / Nori labels | done | fixture telemetry `hardware: absent`, note "no ... hardware yet"; test |
-| 3.5 Nori meshes / crates | open | crates.io 2026-12-08: urdf-rs 0.10.1, k 0.32.0, stl_io 0.11.1, gltf 1.4.1, mesh-loader 0.1.13. Needs link orientations (today's LinkPose has position only), so moving to urdf-rs + k comes first |
+| 3.5 Nori meshes / crates | done (code; studio not looked at) | crates.io 2026-12-08: urdf-rs 0.10.1, k 0.32.0, stl_io 0.11.1, gltf 1.4.1, mesh-loader 0.1.13. Used urdf-rs 0.9.1 (the version k 0.32 depends on), k 0.32.0, mesh-loader 0.1.13 (all Apache-2.0). New `model3d.rs`; `urdf.rs` keeps its API, LinkPose gains a quaternion; `mesh_view.rs` draws shaded, depth-sorted triangles. Nori on Goliath: 22 STLs, no warnings, 45,902 triangles, 0.77 m tall on z = 0 (ignored test with `ROBOTCRAFT_NORI_URDF`). Commit b95d0a1. GLB not read; browser viewer unchanged |
 | 3.6 Workflow preview | done (studio) | keyframes on URDF joints; Saschibot mast up/down and dance; test drives the preview headless. The browser viewer still runs its own sine loops |
 
 Also found: the retirement ingest map missed `models/` (Saschibot URDF, GLB, BOM); fixed in the lineage doc.

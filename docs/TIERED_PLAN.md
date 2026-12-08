@@ -23,7 +23,7 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 - [x] Hardcoded joint tables (CraftArm, Saschibot, Nori A3, Bumi, Yahboom rover, KEYi Loona `KY004`).
 - [x] 2D Vienna Altbau LIDAR raycaster, A* patrol planner, and doorway clearance analyzer (`dojo2d.rs`).
 - [x] Planar forward kinematics and a reachability check. Tests in `crates/robotcraft-core/tests/dispatch_tests.rs`.
-- [x] URDF file parser for the Nori expanded URDF (`urdf.rs`). SDF is not parsed. Meshes are not loaded.
+- [x] URDF file parser for the Nori expanded URDF (`urdf.rs`, on `urdf-rs` + `k` since Phase 3.5). SDF is not parsed. STL meshes load from beside the URDF.
 - [ ] Numerical IK, RRT*, and a trajectory generator with velocity limits. AI workflow keyframes are canned JSON.
 - [x] Confirm gate for Yahboom motion, active Loona TX, VLA weight download, and Isaac job start.
 - [ ] `#![forbid(unsafe_code)]`. Clippy denies `unwrap`, `expect`, `panic`, `todo`, and `unimplemented` on the crates. That is not a `forbid(unsafe_code)` attribute.
@@ -40,7 +40,7 @@ Tier 1: Core Engine ──> Tier 2: MCP / CLI ──> Tier 3: Desktop UI ──>
 - [x] egui 0.37 workstation with `Ctrl+Wheel` zoom and an orbitable local viewport (including Yahboom rover and KEYi Loona `KY004` drawings).
 - [x] 2D Apartment LIDAR Patrol Dojo (`dojo_ui.rs`), Yahboom deck, and VLA studio (with dataset episodes).
 - [x] Teleop velocity sliders and a confirm checkbox.
-- [x] Nori joint sliders drive URDF link frames (boxes, not STL meshes).
+- [x] Nori joint sliders drive URDF link frames, drawn as shaded STL meshes (Phase 3.5).
 
 ### Tier 4 - Craft Menu Bar Standard, Help Suite & Hardened Verification
 - [x] Universal 8-menu bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) with `switch_on_hover`.
