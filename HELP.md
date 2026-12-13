@@ -106,6 +106,8 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 - **Skip Offline Peer Delays:** Each HTTP peer call has a `400 ms` connect timeout. When working offline or only testing URDF/kinematics, set `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, and `ROBOTCRAFT_ISAAC_URL=off`.
 - **Custom URDF Testing:** Point `ROBOTCRAFT_NORI_URDF` to any valid URDF file (or choose it with File > Open URDF...) to inspect its link frames and joint limits in both `urdf_pose` and the 3D Viewport.
 - **Fast Navigation:** Press `Ctrl+K` to jump to any workspace, probe peers, or open any Help Center tab without touching the mouse.
+- **Headless check:** `robotcraft.exe --smoke` runs the status command and exits without a
+  window; use it after every build.
 
 ---
 
