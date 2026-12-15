@@ -1,6 +1,7 @@
 //! RobotCraft MCP Server & Universal CLI.
 //!
 //! Follows the MCP 2026-07-28 standard: stdout is 100% JSON-RPC, diagnostics go to stderr.
+#![recursion_limit = "256"]
 #![deny(clippy::unwrap_used)]
 #![deny(clippy::expect_used)]
 #![deny(clippy::panic)]
@@ -183,6 +184,75 @@ enum Commands {
     Doorways {
         #[arg(long, default_value = "saschibot")]
         robot: String,
+    },
+    /// IDEAI (Intent-Driven Embodied AI) explicit commitment lifecycle
+    Intent {
+        #[command(subcommand)]
+        cmd: IntentCli,
+    },
+}
+
+#[derive(Subcommand)]
+enum IntentCli {
+    /// List persisted intent commitments
+    List {
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long)]
+        robot: Option<String>,
+    },
+    /// Show one intent commitment and its recent revision history
+    Show { intent_id: String },
+    /// Create and evaluate a new explicit intent commitment
+    Commit {
+        #[arg(long, default_value = "saschibot")]
+        robot: String,
+        #[arg(long)]
+        purpose: String,
+        #[arg(long)]
+        parent_id: Option<String>,
+        /// Optional JSON array of PlannedStep objects
+        #[arg(long)]
+        plan_json: Option<String>,
+        /// Optional JSON array of Assumption objects
+        #[arg(long)]
+        assumptions_json: Option<String>,
+    },
+    /// Re-evaluate an intent commitment against Layer 1 grounding and Layer 4 value invariants
+    Evaluate { intent_id: String },
+    /// Explicitly revise an intent's plan or assumptions with a mandatory rationale
+    Revise {
+        intent_id: String,
+        #[arg(long)]
+        rationale: String,
+        #[arg(long)]
+        plan_json: Option<String>,
+        #[arg(long)]
+        assumptions_json: Option<String>,
+    },
+    /// Execute the next planned step (hardware_move/sim_step require --confirm)
+    Step {
+        intent_id: String,
+        #[arg(long, default_value_t = false)]
+        confirm: bool,
+    },
+    /// Pause an active commitment
+    Suspend {
+        intent_id: String,
+        #[arg(long, default_value = "operator suspend")]
+        reason: String,
+    },
+    /// Explicitly abandon an intent commitment with rationale
+    Abandon {
+        intent_id: String,
+        #[arg(long, default_value = "operator abandon")]
+        reason: String,
+    },
+    /// Show revision history for an intent commitment
+    History {
+        intent_id: String,
+        #[arg(long, default_value_t = 25)]
+        limit: usize,
     },
 }
 
@@ -428,6 +498,92 @@ fn main() {
                 Command::CheckDoorwayClearance { robot_id: robot },
                 &store,
             ));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::Intent { cmd }) => {
+            let action = match cmd {
+                IntentCli::List { status, robot } => {
+                    robotcraft_core::intent::model::IntentAction::List {
+                        status,
+                        robot_id: robot,
+                    }
+                }
+                IntentCli::Show { intent_id } => {
+                    robotcraft_core::intent::model::IntentAction::Show { intent_id }
+                }
+                IntentCli::Commit {
+                    robot,
+                    purpose,
+                    parent_id,
+                    plan_json,
+                    assumptions_json,
+                } => {
+                    let active_plan = plan_json
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str(s).ok())
+                        .unwrap_or_default();
+                    let assumptions = assumptions_json
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str(s).ok())
+                        .unwrap_or_default();
+                    robotcraft_core::intent::model::IntentAction::Commit {
+                        robot_id: robot,
+                        purpose,
+                        parent_id,
+                        assumptions,
+                        value_invariants: None,
+                        active_plan,
+                        max_revisions: None,
+                        grounding: None,
+                    }
+                }
+                IntentCli::Evaluate { intent_id } => {
+                    robotcraft_core::intent::model::IntentAction::Evaluate {
+                        intent_id,
+                        grounding: None,
+                    }
+                }
+                IntentCli::Revise {
+                    intent_id,
+                    rationale,
+                    plan_json,
+                    assumptions_json,
+                } => {
+                    let active_plan = plan_json
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str(s).ok());
+                    let assumptions = assumptions_json
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str(s).ok());
+                    robotcraft_core::intent::model::IntentAction::Revise {
+                        intent_id,
+                        rationale,
+                        active_plan,
+                        assumptions,
+                        grounding: None,
+                    }
+                }
+                IntentCli::Step { intent_id, confirm } => {
+                    robotcraft_core::intent::model::IntentAction::Step {
+                        intent_id,
+                        confirm,
+                        grounding: None,
+                    }
+                }
+                IntentCli::Suspend { intent_id, reason } => {
+                    robotcraft_core::intent::model::IntentAction::Suspend { intent_id, reason }
+                }
+                IntentCli::Abandon { intent_id, reason } => {
+                    robotcraft_core::intent::model::IntentAction::Abandon { intent_id, reason }
+                }
+                IntentCli::History { intent_id, limit } => {
+                    robotcraft_core::intent::model::IntentAction::History {
+                        intent_id,
+                        limit: Some(limit),
+                    }
+                }
+            };
+            let res = rt.block_on(dispatch(Command::Intent { action }, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         None => {
@@ -803,6 +959,34 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                                 "robot_id": { "type": "string" }
                             }
                         }
+                    },
+                    {
+                        "name": "robot_intent",
+                        "description": "IDEAI (Intent-Driven Embodied AI) commitment kernel: commit, evaluate, revise, step, suspend, abandon, show, list, or inspect history of explicit revisable robot commitments.",
+                        "inputSchema": {
+                            "type": "object",
+                            "required": ["action"],
+                            "properties": {
+                                "action": {
+                                    "type": "string",
+                                    "enum": ["list", "show", "commit", "evaluate", "revise", "step", "suspend", "abandon", "history"]
+                                },
+                                "intent_id": { "type": "string" },
+                                "robot_id": { "type": "string" },
+                                "purpose": { "type": "string" },
+                                "parent_id": { "type": "string" },
+                                "rationale": { "type": "string" },
+                                "reason": { "type": "string" },
+                                "status": { "type": "string" },
+                                "confirm": { "type": "boolean" },
+                                "limit": { "type": "integer" },
+                                "max_revisions": { "type": "integer" },
+                                "assumptions": { "type": "array" },
+                                "value_invariants": { "type": "array" },
+                                "active_plan": { "type": "array" },
+                                "grounding": { "type": "object" }
+                            }
+                        }
                     }
                 ]
             }
@@ -1018,6 +1202,17 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                     let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
                     rt.block_on(dispatch(Command::CheckDoorwayClearance { robot_id }, store))
                 }
+                "robot_intent" => {
+                    match serde_json::from_value::<robotcraft_core::intent::model::IntentAction>(
+                        args.clone(),
+                    ) {
+                        Ok(action) => rt.block_on(dispatch(Command::Intent { action }, store)),
+                        Err(err) => json!({
+                            "success": false,
+                            "error": format!("Invalid robot_intent arguments: {err}")
+                        }),
+                    }
+                }
                 unknown => {
                     json!({ "success": false, "error": format!("Unknown tool '{unknown}'") })
                 }
@@ -1103,7 +1298,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 23, "{names:?}");
+        assert_eq!(names.len(), 24, "{names:?}");
         for expected in [
             "robot_status",
             "robot_teleop",
@@ -1119,9 +1314,37 @@ mod tests {
             "audit_log",
             "saschibot_spec",
             "sim_step",
+            "robot_intent",
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }
+    }
+
+    #[test]
+    fn robot_intent_mcp_commit_and_list_roundtrip() {
+        let (rt, store) = rt_and_store();
+        let commit_req = json!({
+            "jsonrpc": "2.0",
+            "id": 99,
+            "method": "tools/call",
+            "params": {
+                "name": "robot_intent",
+                "arguments": {
+                    "action": "commit",
+                    "robot_id": "saschibot",
+                    "purpose": "Verify MCP intent roundtrip"
+                }
+            }
+        });
+        let resp = handle_request(&rt, &store, &commit_req);
+        let text = resp
+            .as_ref()
+            .and_then(|r| r.pointer("/result/content/0/text"))
+            .and_then(|t| t.as_str())
+            .unwrap_or("");
+        let parsed: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        assert_eq!(parsed["success"], true);
+        assert_eq!(parsed["commitment"]["status"], "committed");
     }
 
     #[test]

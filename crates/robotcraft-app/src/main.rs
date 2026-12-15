@@ -11,6 +11,7 @@
 mod dojo_ui;
 mod fleet_ui;
 mod help_ui;
+mod intent_ui;
 mod mesh_view;
 mod preview;
 
@@ -38,6 +39,7 @@ pub enum ActiveWorkspace {
     FleetStatus,
     YahboomDeck,
     VlaStudio,
+    IntentStudio,
 }
 
 pub struct RobotCraftGui {
@@ -99,6 +101,7 @@ pub struct RobotCraftGui {
     pub dojo_goal_y: f32,
     pub dojo_lidar_rays: usize,
     pub fleet: fleet_ui::FleetState,
+    pub intent_ui: intent_ui::IntentUiState,
     /// Robot the current `urdf_pose` belongs to.
     pub urdf_robot: String,
     pub urdf_model: Option<robotcraft_core::urdf::ParsedUrdf>,
@@ -171,6 +174,7 @@ impl RobotCraftGui {
             dojo_goal_y: 3.2,
             dojo_lidar_rays: 72,
             fleet: fleet_ui::FleetState::default(),
+            intent_ui: intent_ui::IntentUiState::default(),
             urdf_robot: String::new(),
             urdf_model: None,
             preview: None,
@@ -958,6 +962,7 @@ impl eframe::App for RobotCraftGui {
                         ("Multi-Robot Fleet", ActiveWorkspace::FleetStatus),
                         ("Yahboom Deck", ActiveWorkspace::YahboomDeck),
                         ("VLA Studio", ActiveWorkspace::VlaStudio),
+                        ("IDEAI Commitments", ActiveWorkspace::IntentStudio),
                     ] {
                         if ui.button(label).clicked() {
                             self.active_workspace = ws;
@@ -1177,6 +1182,13 @@ impl eframe::App for RobotCraftGui {
                 ) {
                     self.active_workspace = ActiveWorkspace::VlaStudio;
                     self.fetch_vla();
+                }
+                if nav_btn(
+                    ui,
+                    self.active_workspace == ActiveWorkspace::IntentStudio,
+                    "IDEAI Intents",
+                ) {
+                    self.active_workspace = ActiveWorkspace::IntentStudio;
                 }
             });
 
@@ -1972,6 +1984,9 @@ impl eframe::App for RobotCraftGui {
                         ui.monospace(serde_json::to_string_pretty(result).unwrap_or_default());
                     });
                 }
+            }
+            ActiveWorkspace::IntentStudio => {
+                intent_ui::render(self, ui);
             }
             ActiveWorkspace::FleetStatus => {
                 fleet_ui::render(self, ui);

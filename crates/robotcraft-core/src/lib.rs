@@ -13,6 +13,7 @@ pub mod dojo2d;
 pub mod go2;
 pub mod hil;
 pub mod i18n;
+pub mod intent;
 pub mod keyframes;
 pub mod kinematics;
 pub mod model3d;
@@ -155,6 +156,10 @@ pub enum Command {
         robot: String,
         seconds: f32,
         confirm: bool,
+    },
+    /// IDEAI (Intent-Driven Embodied AI) commitment lifecycle operations.
+    Intent {
+        action: intent::model::IntentAction,
     },
 }
 
@@ -497,7 +502,15 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
                 }
             }
         }
-        Command::EmergencyStop { reason } => emergency_stop_all(&reason),
+        Command::EmergencyStop { reason } => {
+            let mut res = emergency_stop_all(&reason);
+            let suspended = intent::store::suspend_all_active(store, &reason).unwrap_or_default();
+            if let Some(obj) = res.as_object_mut() {
+                obj.insert("suspended_intents".to_string(), json!(suspended));
+            }
+            res
+        }
+        Command::Intent { action } => intent::dispatch_intent(action, store),
         Command::SaschibotSpec { subsystem } => saschibot::spec(&subsystem),
         Command::SimStep {
             robot,

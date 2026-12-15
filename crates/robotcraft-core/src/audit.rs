@@ -146,6 +146,24 @@ pub fn audit_meta(cmd: &Command) -> Option<(&'static str, String, bool)> {
             };
             Some(("sim_step", format!("mujoco:{robot}"), *confirm))
         }
+        Command::Intent { action } => match action {
+            crate::intent::model::IntentAction::Commit { robot_id, .. } => {
+                Some(("intent_commit", robot_id.clone(), false))
+            }
+            crate::intent::model::IntentAction::Revise { intent_id, .. } => {
+                Some(("intent_revise", intent_id.clone(), false))
+            }
+            crate::intent::model::IntentAction::Step {
+                intent_id, confirm, ..
+            } => Some(("intent_step", intent_id.clone(), *confirm)),
+            crate::intent::model::IntentAction::Suspend { intent_id, .. } => {
+                Some(("intent_suspend", intent_id.clone(), false))
+            }
+            crate::intent::model::IntentAction::Abandon { intent_id, .. } => {
+                Some(("intent_abandon", intent_id.clone(), false))
+            }
+            _ => None,
+        },
         _ => None,
     }
 }
