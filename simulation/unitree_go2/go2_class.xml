@@ -1,0 +1,86 @@
+<!--
+  Go2-class quadruped for RobotCraft: no meshes, one file, stands by itself.
+
+  Link lengths, masses, inertias, joint limits and torque limits follow Unitree's go2.xml
+  (unitree_mujoco, BSD 3-Clause, see NOTICE.md beside this file). RobotCraft changed the shapes to
+  boxes and capsules and the torque motors to position servos. Not an official Unitree model.
+
+  The servo bias holds the standing pose, so every control value is an OFFSET in radians from
+  standing and zero means "stand". Generated 2026-12-15, then kept by hand.
+-->
+<mujoco model="go2_class"><compiler angle="radian" autolimits="true"/><option timestep="0.002" cone="elliptic" impratio="100"/>
+  <default><joint damping="0.1" armature="0.01" frictionloss="0.2"/><geom friction="0.6" condim="3"/></default>
+  <worldbody><light pos="0 0 3" dir="0 0 -1"/><geom name="floor" type="plane" size="0 0 0.05"/>
+    <body name="base_link" pos="0 0 0.29"><freejoint name="base_free"/>
+      <inertial pos="0.021112 0 -0.005366" mass="6.921" diaginertia="0.0245 0.0981 0.107"/>
+      <geom type="box" size="0.1881 0.04675 0.057"/><geom type="sphere" size="0.047" pos="0.293 0 -0.02"/>
+      <body name="FL_hip" pos="0.1934 0.0465 0">
+        <inertial pos="-0.0054 0.00194 0" mass="0.678" diaginertia="0.00088 0.0006 0.00048"/>
+        <joint name="FL_hip_joint" axis="1 0 0" range="-1.0472 1.0472"/>
+        <geom type="cylinder" size="0.046 0.02" pos="0 0.08 0" quat="0.707107 0.707107 0 0" contype="0" conaffinity="0"/>
+        <body name="FL_thigh" pos="0 0.0955 0" quat="0.900447 0 0.434966 0">
+          <inertial pos="-0.00374 -0.0223 -0.0327" mass="1.152" diaginertia="0.0059 0.0058 0.00088"/>
+          <joint name="FL_thigh_joint" axis="0 1 0" ref="0.9" range="-1.5708 3.4907"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.213" size="0.017"/>
+          <body name="FL_calf" pos="0 0 -0.213" quat="0.621610 0 -0.783327 0">
+            <inertial pos="0.0063 0 -0.1414" mass="0.241352" diaginertia="0.00149 0.00146 0.00005"/>
+            <joint name="FL_calf_joint" axis="0 1 0" ref="-1.8" range="-2.7227 -0.83776"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -0.2" size="0.012"/>
+            <geom name="FL_foot" type="sphere" size="0.022" pos="-0.002 0 -0.213" friction="0.8 0.02 0.01" priority="1" condim="6"/>
+          </body></body></body>
+      <body name="FR_hip" pos="0.1934 -0.0465 0">
+        <inertial pos="-0.0054 -0.00194 0" mass="0.678" diaginertia="0.00088 0.0006 0.00048"/>
+        <joint name="FR_hip_joint" axis="1 0 0" range="-1.0472 1.0472"/>
+        <geom type="cylinder" size="0.046 0.02" pos="0 -0.08 0" quat="0.707107 0.707107 0 0" contype="0" conaffinity="0"/>
+        <body name="FR_thigh" pos="0 -0.0955 0" quat="0.900447 0 0.434966 0">
+          <inertial pos="-0.00374 0.0223 -0.0327" mass="1.152" diaginertia="0.0059 0.0058 0.00088"/>
+          <joint name="FR_thigh_joint" axis="0 1 0" ref="0.9" range="-1.5708 3.4907"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.213" size="0.017"/>
+          <body name="FR_calf" pos="0 0 -0.213" quat="0.621610 0 -0.783327 0">
+            <inertial pos="0.0063 0 -0.1414" mass="0.241352" diaginertia="0.00149 0.00146 0.00005"/>
+            <joint name="FR_calf_joint" axis="0 1 0" ref="-1.8" range="-2.7227 -0.83776"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -0.2" size="0.012"/>
+            <geom name="FR_foot" type="sphere" size="0.022" pos="-0.002 0 -0.213" friction="0.8 0.02 0.01" priority="1" condim="6"/>
+          </body></body></body>
+      <body name="RL_hip" pos="-0.1934 0.0465 0">
+        <inertial pos="0.0054 0.00194 0" mass="0.678" diaginertia="0.00088 0.0006 0.00048"/>
+        <joint name="RL_hip_joint" axis="1 0 0" range="-1.0472 1.0472"/>
+        <geom type="cylinder" size="0.046 0.02" pos="0 0.08 0" quat="0.707107 0.707107 0 0" contype="0" conaffinity="0"/>
+        <body name="RL_thigh" pos="0 0.0955 0" quat="0.900447 0 0.434966 0">
+          <inertial pos="-0.00374 -0.0223 -0.0327" mass="1.152" diaginertia="0.0059 0.0058 0.00088"/>
+          <joint name="RL_thigh_joint" axis="0 1 0" ref="0.9" range="-0.5236 4.5379"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.213" size="0.017"/>
+          <body name="RL_calf" pos="0 0 -0.213" quat="0.621610 0 -0.783327 0">
+            <inertial pos="0.0063 0 -0.1414" mass="0.241352" diaginertia="0.00149 0.00146 0.00005"/>
+            <joint name="RL_calf_joint" axis="0 1 0" ref="-1.8" range="-2.7227 -0.83776"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -0.2" size="0.012"/>
+            <geom name="RL_foot" type="sphere" size="0.022" pos="-0.002 0 -0.213" friction="0.8 0.02 0.01" priority="1" condim="6"/>
+          </body></body></body>
+      <body name="RR_hip" pos="-0.1934 -0.0465 0">
+        <inertial pos="0.0054 -0.00194 0" mass="0.678" diaginertia="0.00088 0.0006 0.00048"/>
+        <joint name="RR_hip_joint" axis="1 0 0" range="-1.0472 1.0472"/>
+        <geom type="cylinder" size="0.046 0.02" pos="0 -0.08 0" quat="0.707107 0.707107 0 0" contype="0" conaffinity="0"/>
+        <body name="RR_thigh" pos="0 -0.0955 0" quat="0.900447 0 0.434966 0">
+          <inertial pos="-0.00374 0.0223 -0.0327" mass="1.152" diaginertia="0.0059 0.0058 0.00088"/>
+          <joint name="RR_thigh_joint" axis="0 1 0" ref="0.9" range="-0.5236 4.5379"/>
+          <geom type="capsule" fromto="0 0 0 0 0 -0.213" size="0.017"/>
+          <body name="RR_calf" pos="0 0 -0.213" quat="0.621610 0 -0.783327 0">
+            <inertial pos="0.0063 0 -0.1414" mass="0.241352" diaginertia="0.00149 0.00146 0.00005"/>
+            <joint name="RR_calf_joint" axis="0 1 0" ref="-1.8" range="-2.7227 -0.83776"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -0.2" size="0.012"/>
+            <geom name="RR_foot" type="sphere" size="0.022" pos="-0.002 0 -0.213" friction="0.8 0.02 0.01" priority="1" condim="6"/>
+          </body></body></body>
+    </body></worldbody><actuator>
+    <general name="FL_hip" joint="FL_hip_joint" gainprm="80" biastype="affine" biasprm="0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="FL_thigh" joint="FL_thigh_joint" gainprm="80" biastype="affine" biasprm="72.0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="FL_calf" joint="FL_calf_joint" gainprm="80" biastype="affine" biasprm="-144.0 -80 -3" forcerange="-45.43 45.43" ctrlrange="-1.5 1.5"/>
+    <general name="FR_hip" joint="FR_hip_joint" gainprm="80" biastype="affine" biasprm="0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="FR_thigh" joint="FR_thigh_joint" gainprm="80" biastype="affine" biasprm="72.0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="FR_calf" joint="FR_calf_joint" gainprm="80" biastype="affine" biasprm="-144.0 -80 -3" forcerange="-45.43 45.43" ctrlrange="-1.5 1.5"/>
+    <general name="RL_hip" joint="RL_hip_joint" gainprm="80" biastype="affine" biasprm="0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="RL_thigh" joint="RL_thigh_joint" gainprm="80" biastype="affine" biasprm="72.0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="RL_calf" joint="RL_calf_joint" gainprm="80" biastype="affine" biasprm="-144.0 -80 -3" forcerange="-45.43 45.43" ctrlrange="-1.5 1.5"/>
+    <general name="RR_hip" joint="RR_hip_joint" gainprm="80" biastype="affine" biasprm="0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="RR_thigh" joint="RR_thigh_joint" gainprm="80" biastype="affine" biasprm="72.0 -80 -3" forcerange="-23.7 23.7" ctrlrange="-1.5 1.5"/>
+    <general name="RR_calf" joint="RR_calf_joint" gainprm="80" biastype="affine" biasprm="-144.0 -80 -3" forcerange="-45.43 45.43" ctrlrange="-1.5 1.5"/>
+  </actuator></mujoco>

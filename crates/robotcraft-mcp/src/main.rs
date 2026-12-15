@@ -82,8 +82,11 @@ enum Commands {
         #[arg(long, default_value_t = 1.0)]
         seconds: f32,
     },
-    /// Run the Saschibot MJCF in mujoco-mcp, return the base pose, stop the job. Needs --confirm.
+    /// Run a simulated robot in mujoco-mcp, return its pose, stop the job. Needs --confirm.
     SimStep {
+        /// saschibot (stands) or unitree_go2 (walks)
+        #[arg(long, default_value = "saschibot")]
+        robot: String,
         #[arg(long, default_value_t = 1.0)]
         seconds: f32,
         #[arg(long, default_value_t = false)]
@@ -272,8 +275,19 @@ fn main() {
             let code = run_hil_boomy(&rt, &store, speed, seconds);
             std::process::exit(code);
         }
-        Some(Commands::SimStep { seconds, confirm }) => {
-            let res = rt.block_on(dispatch(Command::SimStep { seconds, confirm }, &store));
+        Some(Commands::SimStep {
+            robot,
+            seconds,
+            confirm,
+        }) => {
+            let res = rt.block_on(dispatch(
+                Command::SimStep {
+                    robot,
+                    seconds,
+                    confirm,
+                },
+                &store,
+            ));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         Some(Commands::SaschibotSpec { subsystem }) => {
@@ -617,8 +631,8 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                     },
                     {
                         "name": "sim_step",
-                        "description": "Run the Saschibot MJCF in mujoco-mcp (same machine) for a few seconds, return the base pose and readings, and stop the job. Starting a simulation needs confirm=true.",
-                        "inputSchema": { "type": "object", "properties": { "seconds": { "type": "number", "minimum": 0.2, "maximum": 10 }, "confirm": { "type": "boolean" } } }
+                        "description": "Run a simulated robot in mujoco-mcp (same machine) for a few seconds, return its pose, and stop the job. saschibot stands; unitree_go2 walks a fixed trot and also returns distance, speed and whether it is still upright. Starting a simulation needs confirm=true.",
+                        "inputSchema": { "type": "object", "properties": { "robot": { "type": "string", "enum": ["saschibot", "unitree_go2"] }, "seconds": { "type": "number", "minimum": 0.2, "maximum": 10 }, "confirm": { "type": "boolean" } } }
                     },
                     {
                         "name": "saschibot_spec",
@@ -816,7 +830,15 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                 "sim_step" => {
                     let seconds = args["seconds"].as_f64().unwrap_or(1.0) as f32;
                     let confirm = args["confirm"].as_bool().unwrap_or(false);
-                    rt.block_on(dispatch(Command::SimStep { seconds, confirm }, store))
+                    let robot = args["robot"].as_str().unwrap_or("saschibot").to_string();
+                    rt.block_on(dispatch(
+                        Command::SimStep {
+                            robot,
+                            seconds,
+                            confirm,
+                        },
+                        store,
+                    ))
                 }
                 "saschibot_spec" => {
                     let subsystem = args["subsystem"].as_str().unwrap_or("all").to_string();

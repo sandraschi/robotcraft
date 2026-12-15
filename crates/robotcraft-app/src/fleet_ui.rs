@@ -300,13 +300,17 @@ fn render_peer_page(app: &mut RobotCraftGui, ui: &mut egui::Ui, row: &PeerStatus
             ui.label("Isaac job start is below on this page and needs confirm.");
         }
         _ if row.id == "mujoco" => {
-            ui.label("Run the bundled Saschibot MJCF here for a few seconds, read the pose, stop the job. mujoco-mcp must run on this machine.");
+            ui.label("Run a bundled model here for a few seconds, read the pose, stop the job. Saschibot stands; the Go2-class dog walks a fixed trot. mujoco-mcp must run on this machine.");
             ui.horizontal(|ui| {
                 ui.add(egui::Slider::new(&mut app.fleet.sim_seconds, 0.5..=10.0).text("s"));
                 ui.checkbox(&mut app.fleet.sim_confirm, "Confirm start");
-                if ui.button("Run Saschibot in MuJoCo").clicked() {
+                let saschibot = ui.button("Run Saschibot in MuJoCo").clicked();
+                let dog = ui.button("Walk the robot dog in MuJoCo").clicked();
+                if saschibot || dog {
+                    let robot = if dog { "unitree_go2" } else { "saschibot" };
                     let res = app.runtime.block_on(dispatch(
                         Command::SimStep {
+                            robot: robot.to_string(),
                             seconds: app.fleet.sim_seconds,
                             confirm: app.fleet.sim_confirm,
                         },

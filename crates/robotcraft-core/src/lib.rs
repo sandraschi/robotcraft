@@ -10,6 +10,7 @@
 
 pub mod audit;
 pub mod dojo2d;
+pub mod go2;
 pub mod hil;
 pub mod i18n;
 pub mod keyframes;
@@ -147,8 +148,11 @@ pub enum Command {
     SaschibotSpec {
         subsystem: String,
     },
-    /// Run the Saschibot MJCF in mujoco-mcp for a moment and return the pose. Needs confirm.
+    /// Run a bundled MJCF (saschibot, or unitree_go2 walking) in mujoco-mcp for a moment and
+    /// return the pose. Needs confirm.
     SimStep {
+        #[serde(default)]
+        robot: String,
         seconds: f32,
         confirm: bool,
     },
@@ -196,7 +200,7 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
                     { "id": "nori_a3", "name": "NoriRobotics A3 Mobile Manipulator", "dof": 16, "protocol": "studio fixture; norirobotics-mcp :11970 not wired yet", "hardware": "absent", "has_cad": true, "has_three_js": true },
                     { "id": "noetix_bumi", "name": "Noetix Bumi Humanoid Robot", "dof": 21, "protocol": "studio fixture; bumi-mcp :10774 not wired yet", "hardware": "absent", "has_cad": true, "has_three_js": true },
                     { "id": "loona_petbot", "name": "KEYi Tech Loona Petbot (KY004)", "dof": 6, "protocol": "loona-mcp :11069 (KY004 mTLS :9676 / Binary :13579)", "has_cad": true, "has_three_js": true, "peer": "loona-mcp" },
-                    { "id": "unitree_go2", "name": "Unitree Go2 Pro Quadruped", "dof": 12, "protocol": "studio fixture; unitree-mcp :11052 (MuJoCo sim) not wired yet", "hardware": "absent", "has_cad": false, "has_three_js": true },
+                    { "id": "unitree_go2", "name": "Unitree Go2 Quadruped", "dof": 12, "protocol": "studio fixture; sim_step walks a Go2-class model in mujoco-mcp", "hardware": "absent", "has_cad": false, "has_three_js": true },
                     { "id": "yahboom_rover", "name": "Yahboom ROSMASTER X3 Rover", "dof": 4, "protocol": "yahboom-mcp :10892", "has_cad": false, "has_three_js": true, "peer": "yahboom-mcp" },
                     { "id": "craftarm_6dof", "name": "CraftArm Industrial 6-DOF Manipulator", "dof": 6, "protocol": "studio fixture, no transport", "hardware": "none", "has_cad": true, "has_three_js": true },
                     { "id": "tello_class_aerial", "name": "Ryze Tello Class Aerial (thin UDP)", "dof": 4, "protocol": "open-drone-mcp :11222 (MCP + safety harness)", "has_cad": false, "has_three_js": false, "peer": "open-drone-mcp" }
@@ -495,7 +499,11 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
         }
         Command::EmergencyStop { reason } => emergency_stop_all(&reason),
         Command::SaschibotSpec { subsystem } => saschibot::spec(&subsystem),
-        Command::SimStep { seconds, confirm } => sim::mujoco_step(seconds, confirm),
+        Command::SimStep {
+            robot,
+            seconds,
+            confirm,
+        } => sim::mujoco_step(&robot, seconds, confirm),
         Command::PeerDetail { id } => peer_detail(&id, store),
         Command::PeerGet { id, read } => peer_get(&id, &read),
         Command::AuditLog { limit } => match audit::recent(store, limit) {

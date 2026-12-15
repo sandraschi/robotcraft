@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat(sim): a Go2-class robot dog walks in MuJoCo through mujoco-mcp: `sim-step --robot unitree_go2`, MCP `sim_step` with `robot`, and a button on the Fleet mujoco page. One mesh-free model file derived from Unitree's BSD-3 go2.xml (`simulation/unitree_go2/NOTICE.md`), fixed trot, reports distance and upright.
 - fix(safety): the global stop asks open-drone-mcp to hover. It used to call its `/api/emergency-stop`, which force-disarms, so an airborne drone would have fallen. A refused hover is reported and not followed by a motor cut. Peer entries gain `estop_body` and `estop_effect`.
 
 ## 0.4.0 - 2026-12-08

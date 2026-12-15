@@ -2002,7 +2002,7 @@ impl eframe::App for RobotCraftGui {
                     ("nori_a3", "NoriRobotics A3 Mobile Manipulator", "Wheeled Arm", "16-DOF", "studio fixture, no hardware yet (norirobotics-mcp)"),
                     ("noetix_bumi", "Noetix Bumi Humanoid", "Biped Humanoid", "21-DOF", "studio fixture, no hardware yet (bumi-mcp)"),
                     ("loona_petbot", "KEYi Tech Loona Petbot (KY004)", "Expressive Petbot", "6-DOF", "loona-mcp :11069"),
-                    ("unitree_go2", "Unitree Go2 Pro", "Quadruped", "12-DOF", "studio fixture; unitree-mcp is sim only"),
+                    ("unitree_go2", "Unitree Go2", "Quadruped", "12-DOF", "studio fixture; walks in MuJoCo from Fleet, mujoco"),
                     ("yahboom_rover", "Yahboom Raspbot (Boomy)", "Rover", "4-DOF", "yahboom-mcp :10892"),
                     ("craftarm_6dof", "CraftArm Industrial Manipulator", "Arm", "6-DOF", "studio fixture, no hardware"),
                 ];

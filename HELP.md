@@ -129,7 +129,7 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 
 - Numerical Inverse Kinematics (IK) solver and RRT* collision-free path planning with velocity limits (replacing canned AI workflow keyframes).
-- Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start).
+- Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start and the confirmed `sim_step` runs: Saschibot standing, a Go2-class robot dog walking).
 - GLB meshes (STL renders since Phase 3.5) and `web/three_viewer.html` URDF loading.
 - Full 8-menu Storytold Craft bar (`File`, `Edit`, `View`, `Insert`, `Modify`, `Commands`, `Window`, `Help`) across all workspaces. (Built on main since 0.3.0; Pattern 2 viewport navigation is still partial.)
 - Data-driven peer registry for the whole robotics fleet, persistent audit log, MuJoCo step, Boomy hardware-in-the-loop check: see [the overhaul plan](docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).

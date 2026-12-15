@@ -73,6 +73,7 @@ peer-get ros topics
 audit --limit 20
 saschibot-spec lift
 sim-step --seconds 2 --confirm
+sim-step --robot unitree_go2 --seconds 6 --confirm
 hil-boomy
 yahboom read_all
 yahboom forward --confirm
@@ -122,6 +123,7 @@ estop --reason "operator halt"
 | AI motion workflows | Partial | canned keyframes, labelled `executed: false` |
 | Fixtures for Saschibot, Nori A3, Bumi, Unitree, CraftArm | Implemented | labelled `studio-fixture`, no invented state |
 | MuJoCo simulation via mujoco-mcp | Implemented | `sim_step`: Saschibot MJCF loaded, run, pose read, job stopped; confirm-gated; mujoco-mcp on the same machine |
+| Walking robot dog in MuJoCo | Partial | `sim_step` with `unitree_go2`: a mesh-free Go2-class model walks a fixed open-loop trot (about 0.2 m/s) and reports distance and whether it is still upright. No steering, no balance control, no learned gait, not drawn in the viewport, no real Unitree hardware |
 | Gazebo simulation via gazebo-mcp | Planned | later; Gazebo is installed in WSL only |
 | Boomy hardware-in-the-loop check | Partial | `robotcraft-cli hil-boomy` built; not yet run against the robot (bridge was down) |
 | 8-menu craft bar, Help center, Ctrl+Wheel zoom | Implemented | |

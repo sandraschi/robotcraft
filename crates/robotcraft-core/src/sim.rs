@@ -1,6 +1,7 @@
-//! Saschibot in MuJoCo through mujoco-mcp: load, run for a moment, read the pose, stop.
+//! Saschibot or a Go2-class robot dog in MuJoCo through mujoco-mcp: load, run for a moment,
+//! read the pose, stop. The dog is also driven: a fixed trot, sent as servo targets.
 //!
-//! RobotCraft does not link MuJoCo. It writes the bundled Saschibot MJCF to the temp dir,
+//! RobotCraft does not link MuJoCo. It writes the bundled MJCF to the temp dir,
 //! asks mujoco-mcp (registry peer `mujoco`) to load and start it, reads
 //! `simulations/{job}/state`, and always stops the job. mujoco-mcp loads models by file path,
 //! so this works when mujoco-mcp runs on the same machine; otherwise the load step reports
@@ -13,6 +14,44 @@ use std::time::{Duration, Instant};
 /// `simulation/saschibot/mujoco/saschirob.xml`, compiled in.
 pub const SASCHIBOT_MJCF: &str = include_str!("../../../simulation/saschibot/mujoco/saschirob.xml");
 pub const MODEL_NAME: &str = "robotcraft_saschibot";
+
+pub const DEFAULT_ROBOT: &str = "saschibot";
+
+/// A model RobotCraft can run in mujoco-mcp.
+struct SimModel {
+    robot: &'static str,
+    name: &'static str,
+    mjcf: &'static str,
+    /// Servo targets for a simulation time. Without it the model just stands there.
+    gait: Option<fn(f64) -> Value>,
+    note: &'static str,
+}
+
+const MODELS: [SimModel; 2] = [
+    SimModel {
+        robot: DEFAULT_ROBOT,
+        name: MODEL_NAME,
+        mjcf: SASCHIBOT_MJCF,
+        gait: None,
+        note: "Simulated Saschibot in MuJoCo, not hardware.",
+    },
+    SimModel {
+        robot: "unitree_go2",
+        name: crate::go2::MODEL_NAME,
+        mjcf: crate::go2::MJCF,
+        gait: Some(crate::go2::trot_offsets),
+        note: "Simulated Go2-class dog in MuJoCo with a fixed open-loop trot. Not hardware, not Unitree's model or gait.",
+    },
+];
+
+fn find_model(robot: &str) -> Option<&'static SimModel> {
+    let robot = match robot.trim().to_ascii_lowercase().as_str() {
+        "" | "saschi" | "saschirob" => DEFAULT_ROBOT.to_string(),
+        "go2" | "quadruped" | "dog" => "unitree_go2".to_string(),
+        other => other.to_string(),
+    };
+    MODELS.iter().find(|m| m.robot == robot)
+}
 
 fn fail(stage: &str, err: impl Into<Value>, extra: Value) -> Value {
     let mut out = json!({
@@ -53,15 +92,25 @@ pub fn summarize_state(state: &Value) -> Value {
     })
 }
 
-pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
+pub fn mujoco_step(robot: &str, seconds: f32, confirm: bool) -> Value {
     let seconds = seconds.clamp(0.2, 10.0);
+    let Some(model) = find_model(robot) else {
+        return json!({
+            "success": false,
+            "dispatched": false,
+            "not_implemented": true,
+            "error": format!("not_implemented: no MuJoCo model for '{robot}'"),
+            "known": MODELS.iter().map(|m| m.robot).collect::<Vec<_>>()
+        });
+    };
     if !confirm {
         return json!({
             "success": false,
             "dispatched": false,
             "confirm_required": true,
             "engine": "mujoco-mcp",
-            "model": MODEL_NAME,
+            "robot": model.robot,
+            "model": model.name,
             "seconds": seconds,
             "message": "Starting a MuJoCo job needs confirm=true. Nothing was sent."
         });
@@ -95,8 +144,8 @@ pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
         );
     }
 
-    let path = std::env::temp_dir().join(format!("{MODEL_NAME}.xml"));
-    if let Err(err) = std::fs::write(&path, SASCHIBOT_MJCF) {
+    let path = std::env::temp_dir().join(format!("{}.xml", model.name));
+    if let Err(err) = std::fs::write(&path, model.mjcf) {
         return fail(
             "write_mjcf",
             format!("write {}: {err}", path.display()),
@@ -105,7 +154,7 @@ pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
     }
     let load = peers::post_json(
         &format!("{base}/api/models/load"),
-        &json!({ "name": MODEL_NAME, "uri": path.to_string_lossy() }),
+        &json!({ "name": model.name, "uri": path.to_string_lossy() }),
         &[],
     );
     match &load {
@@ -122,7 +171,7 @@ pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
 
     let start = match peers::post_json(
         &format!("{base}/api/simulations/start"),
-        &json!({ "model_name": MODEL_NAME, "headless": true }),
+        &json!({ "model_name": model.name, "headless": true }),
         &[],
     ) {
         Ok(body) => body,
@@ -135,12 +184,33 @@ pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
     // Poll until the requested sim time has passed in wall time, keep the last good state.
     let started = Instant::now();
     let deadline = Duration::from_secs_f32(seconds + 4.0);
+    let mut first_good: Option<Value> = None;
     let mut last_good: Option<Value> = None;
     let mut last_error = Value::Null;
+    let mut commands_sent = 0u32;
+    // A gait needs fresh targets many times per stride; a standing model only needs reading.
+    let pause = Duration::from_millis(if model.gait.is_some() { 15 } else { 250 });
     loop {
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(pause);
         match peers::get_json(&format!("{base}/api/simulations/{job_id}/state")) {
-            Ok(state) if state["success"] == json!(true) => last_good = Some(state),
+            Ok(state) if state["success"] == json!(true) => {
+                if let Some(gait) = model.gait {
+                    let targets = gait(state["time"].as_f64().unwrap_or(0.0));
+                    match peers::post_json(
+                        &format!("{base}/api/mcp/apply_control"),
+                        &json!({ "job_id": job_id, "ctrl": targets }),
+                        &[],
+                    ) {
+                        Ok(body) if body["success"] == json!(true) => commands_sent += 1,
+                        Ok(body) => last_error = body["error"].clone(),
+                        Err(err) => last_error = json!(err),
+                    }
+                }
+                if first_good.is_none() {
+                    first_good = Some(state.clone());
+                }
+                last_good = Some(state);
+            }
             Ok(state) => last_error = state["error"].clone(),
             Err(err) => last_error = json!(err),
         }
@@ -162,18 +232,32 @@ pub fn mujoco_step(seconds: f32, confirm: bool) -> Value {
     let stopped = matches!(&stop, Ok(b) if b["success"] == json!(true));
 
     match last_good {
-        Some(state) => json!({
-            "success": true,
-            "dispatched": true,
-            "engine": "mujoco-mcp",
-            "mujoco_version": health["mujoco_version"],
-            "model": MODEL_NAME,
-            "job_id": job_id,
-            "requested_seconds": seconds,
-            "result": summarize_state(&state),
-            "job_stopped": stopped,
-            "note": "Simulated Saschibot in MuJoCo, not hardware."
-        }),
+        Some(_) if model.gait.is_some() && commands_sent == 0 => fail(
+            "control",
+            "the model ran but mujoco-mcp accepted no servo target, so it never walked",
+            json!({ "job_id": job_id, "last_error": last_error, "job_stopped": stopped }),
+        ),
+        Some(state) => {
+            let mut out = json!({
+                "success": true,
+                "dispatched": true,
+                "engine": "mujoco-mcp",
+                "mujoco_version": health["mujoco_version"],
+                "robot": model.robot,
+                "model": model.name,
+                "job_id": job_id,
+                "requested_seconds": seconds,
+                "result": summarize_state(&state),
+                "job_stopped": stopped,
+                "note": model.note
+            });
+            if model.gait.is_some() {
+                let start = first_good.unwrap_or(Value::Null);
+                out["walk"] = crate::go2::walk_summary(&start, &state);
+                out["servo_commands_sent"] = json!(commands_sent);
+            }
+            out
+        }
         None => fail(
             "state",
             "the job never reported a state (runner crashed or too slow)",
@@ -188,8 +272,22 @@ mod tests {
 
     #[test]
     fn unconfirmed_step_sends_nothing() {
-        let res = mujoco_step(1.0, false);
-        assert_eq!(res["confirm_required"], true);
+        for (robot, model) in [
+            ("saschibot", MODEL_NAME),
+            ("unitree_go2", crate::go2::MODEL_NAME),
+            ("go2", crate::go2::MODEL_NAME),
+        ] {
+            let res = mujoco_step(robot, 1.0, false);
+            assert_eq!(res["confirm_required"], true);
+            assert_eq!(res["dispatched"], false);
+            assert_eq!(res["model"], model, "{robot}");
+        }
+    }
+
+    #[test]
+    fn a_robot_without_a_model_is_not_implemented_even_when_confirmed() {
+        let res = mujoco_step("nori_a3", 1.0, true);
+        assert_eq!(res["not_implemented"], true);
         assert_eq!(res["dispatched"], false);
     }
 
@@ -220,10 +318,24 @@ mod tests {
     #[test]
     #[ignore = "needs a running mujoco-mcp on 127.0.0.1:11046"]
     fn live_step_returns_a_pose_and_stops_the_job() {
-        let res = mujoco_step(1.0, true);
+        let res = mujoco_step(DEFAULT_ROBOT, 1.0, true);
         assert_eq!(res["success"], true, "{res}");
         assert!(res["result"]["steps"].as_u64().unwrap_or(0) > 0);
         assert!(res["result"]["base_pose"]["position_m"].is_array());
+        assert_eq!(res["job_stopped"], true);
+    }
+
+    /// Needs mujoco-mcp running on this machine with MuJoCo installed.
+    #[test]
+    #[ignore = "needs a running mujoco-mcp on 127.0.0.1:11046"]
+    fn live_the_dog_walks_forward_and_stays_on_its_feet() {
+        let res = mujoco_step("unitree_go2", 6.0, true);
+        assert_eq!(res["success"], true, "{res}");
+        assert_eq!(res["walk"]["upright"], true, "{res}");
+        assert!(
+            res["walk"]["distance_m"].as_f64().unwrap_or(0.0) > 0.4,
+            "{res}"
+        );
         assert_eq!(res["job_stopped"], true);
     }
 }
