@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix(safety): the global stop asks open-drone-mcp to hover. It used to call its `/api/emergency-stop`, which force-disarms, so an airborne drone would have fallen. A refused hover is reported and not followed by a motor cut. Peer entries gain `estop_body` and `estop_effect`.
+
 ## 0.4.0 - 2026-12-08
 
 Changes since v0.3.0 (commit subjects, newest first):

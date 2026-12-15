@@ -42,7 +42,7 @@ Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crat
 | `vla-mcp` | `http://127.0.0.1:11024` | `GET /api/health`, `GET /api/v1/status`, `GET /api/v1/tools`, `GET /api/v1/fleet`, `GET /api/v1/dataset/episodes`, `POST /api/v1/control/{tool}` |
 | `isaac-mcp` | `http://127.0.0.1:11049` | `GET /api/health`, `GET /api/scenes`, `POST /api/jobs/start` (confirm) |
 | `loona-mcp` | `http://127.0.0.1:11069` | `GET /health`, `GET /api/status`, `POST /api/tools/{tool}/call` |
-| `open-drone-mcp` | `http://127.0.0.1:11222` | `GET /api/health`, whitelisted reads, `POST /api/emergency-stop` (e-stop only; no flight commands) |
+| `open-drone-mcp` | `http://127.0.0.1:11222` | `GET /api/health`, whitelisted reads, `POST /api/flight` with `hover` (stop only; no other flight commands, and never the motor cut) |
 
 These five have typed adapters. Ten more servers are in the registry (`crates/robotcraft-hal/peers.toml`) with health, whitelisted reads and, where they have one, e-stop: robotics-mcp `:11199`, ros-mcp `:11050`, gazebo-mcp `:10991`, mujoco-mcp `:11046`, unitree-mcp `:11052`, bumi-mcp `:10774`, norirobotics-mcp `:11970`, limx-robotics-mcp `:11044`, teleoperator-mcp `:10901`, lidar-mcp `:11228`. A user `peers.toml` (config dir, or `ROBOTCRAFT_PEERS_FILE`) replaces, adds or hides entries; `ROBOTCRAFT_<ID>_URL` overrides one base URL.
 
@@ -106,8 +106,8 @@ estop --reason "operator halt"
 | Command bus shared by CLI, MCP and studio | Implemented | `robotcraft_core::dispatch` |
 | Yahboom (Boomy) telemetry, confirm-gated motion, stop | Implemented | live only when yahboom-mcp reports `status: live`; never run against hardware in CI |
 | Loona, VLA, Isaac peers | Implemented | probe and whitelisted calls; Isaac is a confirmed job start, not a twin |
-| open-drone peer | Partial | health, reads, e-stop; no flight commands |
-| E-stop | Implemented | sent to every registry peer with an e-stop path (yahboom, open-drone, bumi, nori, teleoperator); success only with an acknowledgement |
+| open-drone peer | Partial | health, reads, stop as a hover; no other flight commands |
+| E-stop | Implemented | sent to every registry peer with an e-stop path (yahboom, open-drone, bumi, nori, teleoperator); success only with an acknowledgement. A drone is asked to hover; its motors are never cut from here |
 | Data-driven peer registry for the whole fleet | Implemented | 15 servers in `crates/robotcraft-hal/peers.toml`; states disabled, offline, up, degraded, simulated, live; health shapes for 13 read from source, not yet checked live |
 | Fleet workspace (egui), `peers` / `peer` / `peer-get` (CLI), `peer_detail` / `peer_get` (MCP) | Implemented | reads are a whitelist of GETs; no generic POST |
 | Teleoperator claim gate | Implemented | Boomy motion refused while teleoperator-mcp reports a claim |

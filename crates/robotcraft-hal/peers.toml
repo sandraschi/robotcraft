@@ -59,8 +59,11 @@ health_path = "/api/health"
 robots = ["tello_class_aerial", "tello", "open_drone", "aerial_drone", "ryze_tello"]
 capabilities = ["health", "telemetry", "estop"]
 hardware = "unknown"
-estop_path = "/api/emergency-stop"
-note = "Flight stays in open-drone-mcp; RobotCraft reads and can e-stop only."
+# Not /api/emergency-stop: that force-disarms, and an airborne drone falls.
+estop_path = "/api/flight"
+estop_body = { arguments = { operation = "hover" } }
+estop_effect = "Hover in place. Motors keep running; land or cut power in open-drone-mcp."
+note = "Flight stays in open-drone-mcp; RobotCraft reads, and its stop asks for a hover."
 [peer.read_paths]
 telemetry = "/api/telemetry"
 safety = "/api/safety"

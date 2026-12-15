@@ -59,6 +59,12 @@ pub struct PeerSpec {
     pub hardware: String,
     #[serde(default)]
     pub estop_path: Option<String>,
+    /// JSON body for the stop call. Without it the stop is an empty POST.
+    #[serde(default)]
+    pub estop_body: Option<Value>,
+    /// What the stop does to this robot, in words an operator can act on.
+    #[serde(default)]
+    pub estop_effect: Option<String>,
     /// Name of the typed adapter in RobotCraft that may post to this peer, if any.
     #[serde(default)]
     pub adapter: Option<String>,
@@ -409,14 +415,19 @@ pub fn read(spec: &PeerSpec, read_name: &str) -> Result<Value, String> {
     crate::peers::get_json(&format!("{base}{path}"))
 }
 
-/// POST the entry's e-stop path. No confirm: stopping is always allowed.
+/// POST the entry's stop. No confirm: stopping is always allowed. A flying robot's entry must ask
+/// for a hover, never a motor cut: this call goes out with every global stop.
 pub fn estop(spec: &PeerSpec) -> Result<Value, String> {
     let path = spec
         .estop_path
         .as_ref()
         .ok_or_else(|| format!("{} has no e-stop path", spec.id))?;
     let base = base_for(spec).ok_or_else(|| format!("{} disabled", spec.id))?;
-    crate::peers::post_empty(&format!("{base}{path}"))
+    let url = format!("{base}{path}");
+    match &spec.estop_body {
+        Some(body) => crate::peers::post_json(&url, body, &[]),
+        None => crate::peers::post_empty(&url),
+    }
 }
 
 fn now_unix() -> u64 {
@@ -705,6 +716,90 @@ mod tests {
             .err()
             .unwrap_or_default()
             .starts_with("not_implemented"));
+    }
+
+    /// A local HTTP listener that answers every request with `reply` and records what it got.
+    fn recording_server(
+        reply: &'static str,
+    ) -> std::io::Result<(String, std::sync::mpsc::Receiver<String>)> {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let base = format!("http://{}", listener.local_addr()?);
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { break };
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(300)));
+                let mut request = Vec::new();
+                let mut buf = [0u8; 2048];
+                while let Ok(n) = stream.read(&mut buf) {
+                    if n == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&buf[..n]);
+                }
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                    reply.len()
+                );
+                if tx
+                    .send(String::from_utf8_lossy(&request).to_string())
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        Ok((base, rx))
+    }
+
+    /// open-drone-mcp's own `/api/emergency-stop` force-disarms: an airborne drone falls.
+    #[test]
+    fn stopping_a_drone_asks_it_to_hover_and_never_cuts_the_motors() -> Result<(), String> {
+        let (base, requests) =
+            recording_server(r#"{"success":true,"message":"Holding position."}"#)
+                .map_err(|e| e.to_string())?;
+        let mut spec = bundled()
+            .get("open_drone")
+            .cloned()
+            .ok_or("open_drone missing")?;
+        spec.base_url = base;
+
+        let body = estop(&spec)?;
+
+        let sent = requests
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .map_err(|e| e.to_string())?;
+        assert!(sent.starts_with("POST /api/flight "), "{sent}");
+        assert!(sent.contains(r#""operation":"hover""#), "{sent}");
+        assert!(!sent.contains("emergency"), "{sent}");
+        assert_eq!(body["success"], true);
+        Ok(())
+    }
+
+    #[test]
+    fn a_refused_hover_is_reported_and_not_followed_by_a_motor_cut() -> Result<(), String> {
+        let (base, requests) =
+            recording_server(r#"{"success":false,"error":"The vehicle is in RTL"}"#)
+                .map_err(|e| e.to_string())?;
+        let mut spec = bundled()
+            .get("open_drone")
+            .cloned()
+            .ok_or("open_drone missing")?;
+        spec.base_url = base;
+
+        let body = estop(&spec)?;
+
+        let wait = std::time::Duration::from_millis(1500);
+        let first = requests.recv_timeout(wait).map_err(|e| e.to_string())?;
+        assert!(first.contains(r#""operation":"hover""#), "{first}");
+        assert!(
+            requests.recv_timeout(wait).is_err(),
+            "no second request may follow"
+        );
+        assert_eq!(body["success"], false);
+        Ok(())
     }
 
     #[test]

@@ -596,7 +596,27 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
     }
 }
 
+/// One peer's row in the stop result, and whether it acknowledged.
+pub fn stop_report(
+    spec: &robotcraft_hal::registry::PeerSpec,
+    result: Result<Value, String>,
+) -> (Value, bool) {
+    let mut row = match result {
+        Ok(body) => {
+            let ok = stop_acknowledged(&body);
+            json!({ "attempted": true, "acknowledged": ok, "peer": body })
+        }
+        Err(err) => json!({ "attempted": true, "acknowledged": false, "error": err }),
+    };
+    if let Some(effect) = &spec.estop_effect {
+        row["effect"] = json!(effect);
+    }
+    let ok = row["acknowledged"] == true;
+    (row, ok)
+}
+
 /// Send every registry peer with an e-stop path its stop, in parallel. No confirm.
+/// The entry decides what stopping means: wheels stop, a drone hovers.
 fn emergency_stop_all(reason: &str) -> Value {
     let registry = robotcraft_hal::registry::global();
     let targets: Vec<_> = registry
@@ -615,21 +635,8 @@ fn emergency_stop_all(reason: &str) -> Value {
                             false,
                         );
                     }
-                    match robotcraft_hal::registry::estop(spec) {
-                        Ok(body) => {
-                            let ok = stop_acknowledged(&body);
-                            (
-                                spec.server.clone(),
-                                json!({ "attempted": true, "acknowledged": ok, "peer": body }),
-                                ok,
-                            )
-                        }
-                        Err(err) => (
-                            spec.server.clone(),
-                            json!({ "attempted": true, "acknowledged": false, "error": err }),
-                            false,
-                        ),
-                    }
+                    let (row, ok) = stop_report(spec, robotcraft_hal::registry::estop(spec));
+                    (spec.server.clone(), row, ok)
                 })
             })
             .collect();
@@ -656,7 +663,7 @@ fn emergency_stop_all(reason: &str) -> Value {
         "reason": reason,
         "peers": per_peer,
         "yahboom": yahboom,
-        "note": "Sent to every registry peer with an e-stop path. success is true only when at least one peer acknowledged; check acknowledged_by for which.",
+        "note": "Sent to every registry peer with an e-stop path. success is true only when at least one peer acknowledged; check acknowledged_by for which. A drone is asked to hover, not to cut its motors.",
         "timestamp_utc": chrono::Utc::now().to_rfc3339()
     })
 }

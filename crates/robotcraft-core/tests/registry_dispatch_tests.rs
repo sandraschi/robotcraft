@@ -2,7 +2,7 @@
 //! These tests never send motion: every motion command is unconfirmed.
 
 use databasecraft_store::DatabaseStore;
-use robotcraft_core::{audit, claim_block, dispatch, Command};
+use robotcraft_core::{audit, claim_block, dispatch, stop_report, Command};
 use serde_json::json;
 
 fn store() -> DatabaseStore {
@@ -116,6 +116,27 @@ async fn gated_commands_land_in_the_audit_log_even_when_held() {
     assert_eq!(entries[0]["outcome"], "held_confirm_required");
     assert_eq!(entries[1]["command"], "yahboom_call");
     assert_eq!(entries[1]["confirm"], 0);
+}
+
+#[test]
+fn a_drone_stop_report_says_hover_and_that_the_motors_still_run() {
+    let registry = robotcraft_hal::registry::Registry::bundled();
+    let Some(spec) = registry.get("open_drone") else {
+        unreachable!("open_drone is bundled");
+    };
+    let (row, ok) = stop_report(spec, Ok(json!({ "success": true })));
+    assert!(ok);
+    let effect = row["effect"].as_str().unwrap_or("");
+    assert!(effect.contains("Hover"), "{row}");
+    assert!(effect.contains("keep running"), "{row}");
+
+    let (refused, ok) = stop_report(
+        spec,
+        Ok(json!({ "success": false, "error": "The vehicle is in RTL" })),
+    );
+    assert!(!ok);
+    assert_eq!(refused["acknowledged"], false);
+    assert_eq!(refused["peer"]["error"], "The vehicle is in RTL");
 }
 
 #[test]
