@@ -9,7 +9,7 @@
 
 > **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.pdf) ([source files](docs/booklet/)).
 >
-> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 23-Tool MCP](docs/04_cli_and_mcp.md)
+> **Sub-Guides**: [Studio & LIDAR Dojo](docs/01_studio_and_dojo.md) · [Fleet Peers & Confirm Gates](docs/02_fleet_peers_and_confirm.md) · [URDF & Kinematics](docs/03_urdf_and_kinematics.md) · [CLI & 24-Tool MCP](docs/04_cli_and_mcp.md) · [IDEAI Intent Commitments](docs/05_ideai_intent_commitments.md)
 
 ## Install
 
@@ -28,9 +28,9 @@ Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crat
 | Crate | Role |
 |---|---|
 | `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, Loona on `:11069`, VLA on `:11024`, Isaac on `:11049`, open-drone on `:11222`. Fixture telemetry for robots with no peer. No ROS, serial or UDP transport, by design. |
-| `robotcraft-core` | `Command::dispatch`. URDF loading and posing on `urdf-rs` + `k` with STL meshes (`model3d.rs`), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), planar forward kinematics, reachability sphere. |
-| `robotcraft-mcp` | Stdio MCP `2026-07-28` and `robotcraft-cli`. |
-| `robotcraft-app` | egui studio: 8-menu craft bar, local 3D viewport, 2D LIDAR Patrol Dojo, Yahboom deck, VLA studio, Help center & AI chat dock. |
+| `robotcraft-core` | `Command::dispatch`. URDF loading and posing on `urdf-rs` + `k` with STL meshes (`model3d.rs`), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), IDEAI explicit commitment kernel (`intent/`), planar forward kinematics, reachability sphere. |
+| `robotcraft-mcp` | Stdio MCP `2026-07-28` (24 tools) and `robotcraft-cli`. |
+| `robotcraft-app` | egui studio: 8-menu craft bar, local 3D viewport, 2D LIDAR Patrol Dojo, IDEAI Commitments studio, Yahboom deck, VLA studio, Help center & AI chat dock. |
 
 `web/three_viewer.html` is a separate browser viewport. It does not call the peers.
 
@@ -89,12 +89,25 @@ doorways --robot saschibot
 isaac
 isaac-start --scene lab --confirm
 estop --reason "operator halt"
+intent list
+intent commit --robot saschibot --purpose "Patrol Altbau hallway to balcony"
+intent evaluate <intent_id>
+intent revise <intent_id> --rationale "Hallway obstacle; rerouting"
+intent step <intent_id> [--confirm]
+intent history <intent_id>
 --mcp
 ```
 
 ## MCP tools
 
-`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop` (`robot_id`, `confirm`), `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robot_intent`, `robotcraft_skill_read`.
+
+## IDEAI (Intent-Driven Embodied AI)
+
+RobotCraft includes an **IDEAI Commitment Kernel** (`crates/robotcraft-core/src/intent/`) that shifts embodied orchestration from static prompt scripts or opaque reward functions to **explicit, revisable, value-constrained commitments** persisted in `robotcraft.db`.
+
+- **Four-layer split:** Layer 1 (Semantic Grounding via `robotcraft-hal` + `dojo2d`), Layer 2 (Concept/World Model via `dojo2d` + `vla-mcp` + external LLM agents over MCP), Layer 3 (Intent Modeling state machine: `proposed -> committed -> revising / suspended / blocked_by_value -> satisfied / abandoned`), Layer 4 (Value Alignment invariants: `NoFixtureIllusion`, `TeleopUnclaimed`, `RequireOperatorConfirm`, `MaxStepBudget`, anti-thrashing `max_revisions`, and atomic e-stop suspension of all active commitments).
+- **Full educational guide & bibliography:** [docs/05_ideai_intent_commitments.md](docs/05_ideai_intent_commitments.md) (Zheng et al. *National Science Review* `doi:10.1093/nsr/nwag476`, Bratman 1987, Cohen & Levesque 1990, Rao & Georgeff 1995, `EmbodiedIntentBench`, `IntentVLA`, `REAL`, `ROS2-BDI`, `PlanSys2`).
 
 ## Studio
 
@@ -113,6 +126,7 @@ estop --reason "operator halt"
 | Fleet workspace (egui), `peers` / `peer` / `peer-get` (CLI), `peer_detail` / `peer_get` (MCP) | Implemented | reads are a whitelist of GETs; no generic POST |
 | Teleoperator claim gate | Implemented | Boomy motion refused while teleoperator-mcp reports a claim |
 | Persistent audit log | Implemented | `robotcraft.db` in the data dir; every gated or stop command, held ones too; peer state changes (30 days) |
+| IDEAI Intent Commitment Kernel (core, CLI, MCP `robot_intent`, Studio panel) | Implemented | explicit revisable commitments in `robotcraft.db`, Layer 4 value invariants (`NoFixtureIllusion`, `TeleopUnclaimed`, `RequireOperatorConfirm`, `MaxStepBudget`), anti-thrashing cap, atomic e-stop suspension; see [docs/05_ideai_intent_commitments.md](docs/05_ideai_intent_commitments.md) |
 | URDF loading and link posing | Implemented | any URDF by path; `urdf-rs` + `k`, positions and orientations |
 | Saschibot URDF (built in) with telescoping mast, CAD plan on ingested assets, design spec | Implemented | `assets/saschibot/` from the archived rust-saschirob-mcp; `saschibot_spec` |
 | Workflow preview in the 3D viewport | Implemented | canned keyframes on the URDF joints, banner says not executed; Saschibot has mast up/down and dance |

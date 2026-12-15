@@ -1,4 +1,4 @@
-# CLI Reference & 23-Tool MCP `2026-07-28` Server
+# CLI Reference & 24-Tool MCP `2026-07-28` Server
 
 RobotCraft exposes its entire L1 `Command::dispatch` bus over both `robotcraft-cli` and the stdio MCP server (`robotcraft-mcp --mcp`).
 
@@ -25,8 +25,23 @@ robotcraft-cli estop --reason "operator halt"
 robotcraft-cli lidar-scan --x 2.5 --y 3.7 --rays 72
 robotcraft-cli plan-patrol --robot saschibot --start-x 1.5 --start-y 3.7 --goal-x 8.0 --goal-y 3.2
 robotcraft-cli doorways --robot saschibot
+
+# IDEAI (Intent-Driven Embodied AI) explicit commitments
+robotcraft-cli intent list [--status committed] [--robot saschibot]
+robotcraft-cli intent show <intent_id>
+robotcraft-cli intent commit --robot saschibot --purpose "Patrol Altbau hallway to balcony"
+robotcraft-cli intent evaluate <intent_id>
+robotcraft-cli intent revise <intent_id> --rationale "Hallway blocked; rerouting"
+robotcraft-cli intent step <intent_id> [--confirm]
+robotcraft-cli intent suspend <intent_id> --reason "operator pause"
+robotcraft-cli intent abandon <intent_id> --reason "no longer needed"
+robotcraft-cli intent history <intent_id> --limit 25
 ```
 
-## MCP Tool Surface (23 Tools)
+## MCP Tool Surface (24 Tools)
 
-`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, and `robotcraft_skill_read`.
+`robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robot_intent`, and `robotcraft_skill_read`.
+
+### `robot_intent` Portmanteau Actions
+
+`robot_intent` accepts `action` in `["list", "show", "commit", "evaluate", "revise", "step", "suspend", "abandon", "history"]`. See [05_ideai_intent_commitments.md](05_ideai_intent_commitments.md) for the full schema, state machine, Layer 4 value invariants, and bibliography.

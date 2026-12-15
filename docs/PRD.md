@@ -1,7 +1,7 @@
 # RobotCraft - Product Requirements Document (PRD)
 
 **Document Identifier:** `CRAFT-PRD-2026-ROBOT-001`  
-**Version:** 1.2.0  
+**Version:** 1.3.0  
 **Status:** Active  
 **App version:** 0.4.0 (pre-release; last release v0.3.0)  
 **Domain:** Embodied Intelligence, Kinematics, URDF/SDF Robotics Studio  
@@ -22,6 +22,7 @@ RobotCraft is the workstation in front of the fleet, not a second driver for eve
 - Confirm gate before Yahboom motion, active Loona TX, a VLA weight download, and an Isaac job start.
 - Nori URDF loaded from disk: `ROBOTCRAFT_NORI_URDF`, else the `nori_urdf` user setting (File > Open URDF...). No built-in path. The 3D view and joint sliders use that pose. Its STL meshes are loaded from beside the URDF and drawn shaded (Phase 3.5).
 - 2D LIDAR floorplan patrol dojo (`dojo2d.rs`): simulated ray-cast, A* patrol path, doorway clearance.
+- IDEAI (Intent-Driven Embodied AI) Commitment Kernel (`crates/robotcraft-core/src/intent/`): explicit, revisable, value-constrained commitments stored in `robotcraft.db`, exposed via CLI (`intent ...`), MCP (`robot_intent`, 24th tool), and the egui **IDEAI Commitments** workspace.
 - 8-menu craft bar, Help center with bundled skills, `Ctrl+J` chat dock, `Ctrl+Wheel` zoom.
 - Next: data-driven peer registry for the whole robotics fleet. See [docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md](plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).
 - VLA studio lists dataset episodes and marks rows whose source matches the selected robot.
@@ -51,6 +52,12 @@ Numerical IK, RRT*, Gazebo, and MuJoCo are not in this build. Isaac is a probe p
    - E-stop reports success only when a peer acknowledged it. Fixtures and canned workflows never claim a measured state or an executed motion.
 4. **Command bus:**
    - CLI, MCP `tools/call`, and the studio go through `robotcraft_core::dispatch`.
+5. **IDEAI Commitment Kernel (`robotcraft-core::intent`):**
+   - **Organizing principle:** Explicit, revisable, value-constrained commitments (`IntentCommitment`) rather than static prompt scripts or opaque reward maximization (following Zheng et al., *National Science Review* `doi:10.1093/nsr/nwag476`, and Bratman/Rao-Georgeff BDI semantics).
+   - **Persistence:** `intent_commitments`, `intent_revisions`, and `intent_evaluations` tables in `robotcraft.db` alongside `audit_log`. Mutating intent operations (`commit`, `revise`, `step`, `suspend`, `abandon`) are also audited in `audit_log`.
+   - **Layer 4 Value Alignment supremacy:** `NoFixtureIllusion` (vetoes `hardware_move` on `studio-fixture` robots), `TeleopUnclaimed` (suspends on active `teleoperator-mcp` claim), `RequireOperatorConfirm` (holds `hardware_move` and `sim_step` until `confirm: true`), `MaxStepBudget`, anti-thrashing `max_revisions` cap, and atomic e-stop suspension of all active commitments (`suspended_intents`).
+   - **Layer 1/2 Semantic Grounding & Revision:** Deterministic checks against `dojo2d` doorway clearances and A* reachability, battery floor, and peer liveness; external LLM/VLM agents perform semantic replanning over the `robot_intent` MCP portmanteau tool while `robotcraft-core` enforces safety invariants in Rust.
+   - **Scope boundary:** Local VLA/VLM weights stay in `vla-mcp` or external MCP clients; 100 Hz closed-loop control stays in hardware/sim peers; unconfirmed physical actuation remains a hard non-goal. See [docs/05_ideai_intent_commitments.md](05_ideai_intent_commitments.md) for the full specification and bibliography.
 
 ---
 

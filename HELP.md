@@ -14,6 +14,7 @@
 - **Live & Fixture Telemetry** across 8 robot platforms (`saschibot`, `nori_a3`, `noetix_bumi`, `loona_petbot`, `unitree_go2`, `yahboom_rover`, `craftarm_6dof`, `tello_class_aerial`).
 - **URDF Link Posing** (`robotcraft-core::urdf`) for any URDF: pass a path, set `ROBOTCRAFT_NORI_URDF`, or choose one with File > Open URDF... (stored as the `nori_urdf` user setting).
 - **Planar Forward Kinematics & Reachability Sphere** (`robotcraft-core::kinematics`).
+- **IDEAI (Intent-Driven Embodied AI) Commitment Kernel** (`robotcraft-core::intent`): explicit, revisable, value-constrained commitments stored in `robotcraft.db`, with deterministic grounding checks, Layer 4 safety invariants, anti-thrashing revision caps, and atomic e-stop suspension.
 - **Confirm-Gated Actuation & Simulation Bridges** (`robotcraft-hal::peers`) to `yahboom-mcp` (`:10892`), `loona-mcp` (`:11069`), `vla-mcp` (`:11024`), and `isaac-mcp` (`:11049`), plus a health probe of `open-drone-mcp` (`:11222`).
 
 ### 5-Step First-Run Tour
@@ -37,6 +38,16 @@
 | `KinematicsSolver::validate_target_pose` | Evaluates Euclidean distance `d = sqrt(x^2 + y^2 + z^2)`. Rejects `d < 0.10 m` (self-collision zone) and `d > 0.85 m` (maximum arm reach). |
 | Hardcoded Kinematic Models | `Yahboom-ROSMASTER-X3` (4-DOF), `CraftArm-6DOF` (6-DOF), `Saschibot-Mobile-P6` (14-DOF), `NoriRobotics A3` (16-DOF), and `Noetix Bumi` (21-DOF). |
 | `Command::dispatch` | Single async command bus shared by `robotcraft-app`, `robotcraft-cli`, and `robotcraft-mcp`. |
+| `intent::dispatch_intent` | IDEAI Commitment Kernel (`proposed`, `committed`, `revising`, `suspended`, `blocked_by_value`, `satisfied`, `abandoned`). Evaluates Layer 4 value invariants (`NoFixtureIllusion`, `TeleopUnclaimed`, `RequireOperatorConfirm`, `MaxStepBudget`) before Layer 1/2 world assumptions (`DoorwayClearanceOk`, `PathReachable`, `BatteryAtLeast`, `PeerLive`). Persists commitments, evaluations, and causal revision timelines in `robotcraft.db`. |
+
+### Understanding IDEAI (Educational Primer)
+
+Unlike reward-maximizing policies or one-shot LLM prompt scripts, **IDEAI (Intent-Driven Embodied AI)** treats *intent* as an explicit, inspectable, revisable commitment to *why* the robot is acting:
+
+1. **Purpose vs. Plan:** A *purpose* (e.g., *"Patrol Altbau hallway to balcony"*) stays stable while the *active plan* (the current A* route or step list) can be revised whenever an assumption breaks (e.g., a doorway narrows or a peer disconnects).
+2. **Value Alignment Supremacy (Layer 4):** Safety and honesty invariants always override task completion. Attempting `hardware_move` on a `studio-fixture` robot transitions the commitment to `blocked_by_value`; an active `teleoperator-mcp` claim or global `EmergencyStop` immediately transitions active commitments to `suspended`.
+3. **Anti-Thrashing Guard:** Each commitment enforces `max_revisions` (default `3`) so an LLM agent cannot loop infinitely against a broken physical world; hitting the cap suspends the commitment for human escalation.
+4. **Full Guide:** See [docs/05_ideai_intent_commitments.md](docs/05_ideai_intent_commitments.md) for architecture diagrams, walkthroughs, and complete schema reference.
 
 ### Fleet HTTP Peers (`robotcraft-hal::peers`)
 
@@ -62,7 +73,7 @@ Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediatel
 
 ### Desktop GUI (`robotcraft-app`)
 
-- **Workspaces:** 3D View, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
+- **Workspaces:** 3D View, 2D LIDAR Patrol Dojo, IDEAI Commitments, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
 - **Keyboard Accelerators:**
   - `Ctrl+Shift+P` or `Ctrl+K` - Open **Command Palette**
   - `Ctrl+/` or `F1` - Open **Keyboard Shortcuts**
@@ -88,13 +99,19 @@ robotcraft-cli vla-call vla_wall infer_prepare --task-hint "drive to the doorway
 robotcraft-cli isaac
 robotcraft-cli isaac-start --scene lab --confirm
 robotcraft-cli estop --reason "operator halt"
+robotcraft-cli intent list
+robotcraft-cli intent commit --robot saschibot --purpose "Patrol Altbau hallway to balcony"
+robotcraft-cli intent evaluate <intent_id>
+robotcraft-cli intent revise <intent_id> --rationale "Reroute around obstacle"
+robotcraft-cli intent step <intent_id> --confirm
+robotcraft-cli intent history <intent_id>
 ```
 
 ### MCP `2026-07-28` Stdio Server (`robotcraft-cli --mcp`)
 
 Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
-- **Tools (21):** `robot_status`, `peer_detail`, `peer_get`, `audit_log`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robotcraft_skill_read`.
+- **Tools (24):** `robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robot_intent`, `robotcraft_skill_read`.
 - **Notifications** (requests without an `id`, such as `notifications/initialized`) get no response, as JSON-RPC requires.
 - **Resources:** `resources/list` and `resources/read` expose the bundled skills under `robotcraft://skills/<id>` (`text/markdown`).
 
@@ -150,3 +167,16 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 | `databasecraft` | Provides `databasecraft-store` (git dependency pinned to a commit). | Holds the audit log and peer state history in `robotcraft.db`. |
 | Other robotics servers | robotics-mcp, ros-mcp, gazebo-mcp, mujoco-mcp, unitree-mcp, bumi-mcp, norirobotics-mcp, limx-robotics-mcp, teleoperator-mcp, lidar-mcp. | In the peer registry (`peers.toml`): health, whitelisted reads, e-stop where they have one. Fleet workspace, `robotcraft-cli peers`, MCP `peer_detail`. |
 | `cadcraft` / `celcraft` | Sibling Storytold Craft workstations (CAD fabrication / 2D cel animation). | Share the Craft Menu Bar, Help Center, and CLI/MCP `--smoke` standard. |
+
+### References & IDEAI Bibliography
+
+1. **Zheng, N., et al. (2026).** *Intent-driven embodied artificial intelligence.* National Science Review, Vol. 13, Issue 21, `nwag476`. DOI: `10.1093/nsr/nwag476`.
+2. **Bratman, M. E. (1987).** *Intention, Plans, and Practical Reason.* Harvard University Press (reprinted CSLI Publications, 1999).
+3. **Cohen, P. R., & Levesque, H. J. (1990).** *Intention is choice with commitment.* Artificial Intelligence, 42(2-3), 213-261. DOI: `10.1016/0004-3702(90)90055-5`.
+4. **Rao, A. S., & Georgeff, M. P. (1995).** *BDI Agents: From Theory to Practice.* Proceedings of ICMAS-95, pp. 312-319.
+5. **EmbodiedIntentBench.** *Benchmarking Intent-Driven Runtime Adaptation for Mobile Robotic Missions.* `https://github.com/rajatbh21/EmbodiedIntentBench-artifact`.
+6. **IntentVLA (EMNLP).** *Short-Horizon Intent Modeling for Aliased Robot Manipulation.* `https://github.com/ZGC-EmbodyAI/IntentVLA`.
+7. **REAL (ECCV).** *Exploratory, Communicative, and Deployable Vision-Driven Embodied Agents.* `https://github.com/Sage-PhysicalAI/REAL`.
+8. **ROS2-BDI.** *A BDI Multi-Agent Framework for ROS 2.* `https://github.com/devis12/ROS2-BDI`.
+9. **ROS2-BDI-ONLINE (RTI-BDI).** *Continual Temporal Planning and Projected-State Commitment Tracking for ROS 2.* `https://github.com/RTI-BDI/ROS2-BDI-ONLINE`.
+10. **PlanSys2.** *ROS 2 Planning System.* `https://github.com/PlanSys2/ros2_planning_system`.
