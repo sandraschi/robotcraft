@@ -1,17 +1,71 @@
-//! Help Center (10-item Craft standard), Command Palette, Keyboard Shortcuts,
-//! `switch_on_hover`, and local-first `Ctrl+J` AI Chat Dock.
+//! Help Center (CRAFT_MENU_BAR_STANDARD 2B, B.1-B.3), Command Palette,
+//! Keyboard Shortcuts, `switch_on_hover`, and local-first `Ctrl+J` AI Chat Dock.
 
+use crate::markdown;
 use crate::{ActiveWorkspace, RobotCraftGui, BUILD_UTC, GIT_SHA, RELEASE_NOTES};
-use eframe::egui::{self, Color32};
+use eframe::egui::{self, Color32, RichText};
 use robotcraft_core::{
     dispatch,
     skills::{bundled_skills, get_skill},
     Command, APP_VERSION, CONTROL_PORT,
 };
+use std::collections::BTreeMap;
 
-const HELP_MD: &str = include_str!("../../../HELP.md");
+pub const HELP_MD: &str = include_str!("../../../HELP.md");
+const README_MD: &str = include_str!("../../../README.md");
 const PRD_MD: &str = include_str!("../../../docs/PRD.md");
 const TIERED_PLAN_MD: &str = include_str!("../../../docs/TIERED_PLAN.md");
+const CLI_MCP_MD: &str = include_str!("../../../docs/04_cli_and_mcp.md");
+const IDEAI_MD: &str = include_str!("../../../docs/05_ideai_intent_commitments.md");
+
+/// The seven mandatory `## ` headings in `HELP.md` per CRAFT_MENU_BAR_STANDARD 2B.1.
+pub const HELP_SECTIONS: [&str; 7] = [
+    "Get Started",
+    "Functions",
+    "Usage (GUI, CLI & MCP)",
+    "Tips & Tricks",
+    "Common Pitfalls & Safety",
+    "Planned Extensions",
+    "Other Crafts",
+];
+
+/// Parse `HELP.md` into top-level `## ` sections. First heading wins if duplicated.
+pub fn parse_help_md(src: &str) -> BTreeMap<String, String> {
+    let mut sections: BTreeMap<String, String> = BTreeMap::new();
+    let mut current: Option<String> = None;
+    let mut buf = String::new();
+
+    for line in src.lines() {
+        if let Some(rest) = line.strip_prefix("## ") {
+            if let Some(prev) = current.take() {
+                sections
+                    .entry(prev)
+                    .or_insert_with(|| buf.trim().to_string());
+            }
+            buf.clear();
+            current = Some(rest.trim().to_string());
+        } else if current.is_some() {
+            buf.push_str(line);
+            buf.push('\n');
+        }
+    }
+    if let Some(prev) = current {
+        sections
+            .entry(prev)
+            .or_insert_with(|| buf.trim().to_string());
+    }
+    sections
+}
+
+/// Return any of the seven mandatory `HELP_SECTIONS` missing or empty in embedded `HELP.md`.
+pub fn missing_help_sections() -> Vec<&'static str> {
+    let parsed = parse_help_md(HELP_MD);
+    HELP_SECTIONS
+        .iter()
+        .copied()
+        .filter(|name| parsed.get(*name).is_none_or(|body| body.trim().is_empty()))
+        .collect()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HelpTab {
@@ -21,6 +75,7 @@ pub enum HelpTab {
     TipsAndTricks,
     PitfallsAndSafety,
     PlannedExtensions,
+    OtherCrafts,
     BundledSkills,
     ProjectDocs,
     Licenses,
@@ -32,14 +87,28 @@ impl HelpTab {
         match self {
             Self::GetStarted => "Get Started",
             Self::Functions => "Functions",
-            Self::Usage => "Usage (GUI/CLI/MCP)",
+            Self::Usage => "Usage (GUI, CLI & MCP)",
             Self::TipsAndTricks => "Tips & Tricks",
             Self::PitfallsAndSafety => "Pitfalls & Safety",
             Self::PlannedExtensions => "Planned Extensions",
+            Self::OtherCrafts => "Other Crafts",
             Self::BundledSkills => "Bundled Skills",
-            Self::ProjectDocs => "Project Docs",
-            Self::Licenses => "Licenses",
-            Self::About => "About",
+            Self::ProjectDocs => "Project Files & Docs",
+            Self::Licenses => "Licenses & Notices",
+            Self::About => "About RobotCraft",
+        }
+    }
+
+    pub fn help_section_key(self) -> Option<&'static str> {
+        match self {
+            Self::GetStarted => Some("Get Started"),
+            Self::Functions => Some("Functions"),
+            Self::Usage => Some("Usage (GUI, CLI & MCP)"),
+            Self::TipsAndTricks => Some("Tips & Tricks"),
+            Self::PitfallsAndSafety => Some("Common Pitfalls & Safety"),
+            Self::PlannedExtensions => Some("Planned Extensions"),
+            Self::OtherCrafts => Some("Other Crafts"),
+            _ => None,
         }
     }
 
@@ -51,6 +120,7 @@ impl HelpTab {
             Self::TipsAndTricks,
             Self::PitfallsAndSafety,
             Self::PlannedExtensions,
+            Self::OtherCrafts,
             Self::BundledSkills,
             Self::ProjectDocs,
             Self::Licenses,
@@ -113,48 +183,114 @@ pub fn render_help_center(app: &mut RobotCraftGui, ctx: &egui::Context) {
         return;
     }
 
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        app.show_help_center = false;
+        return;
+    }
+
+    let screen = ctx.content_rect();
+    let default_w = (screen.width() * 0.75).max(760.0).min(screen.width());
+    let default_h = (screen.height() * 0.80).max(520.0).min(screen.height());
+
     let mut open = app.show_help_center;
-    egui::Window::new("RobotCraft Help & Documentation")
+    egui::Window::new("RobotCraft - Help Center")
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
-        .default_width(760.0)
-        .default_height(540.0)
+        .movable(true)
+        .min_size([760.0_f32.min(screen.width()), 520.0_f32.min(screen.height())])
+        .default_size([default_w, default_h])
+        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(egui::Margin::same(16)))
         .show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for tab in HelpTab::all() {
-                    if ui
-                        .selectable_label(app.help_tab == *tab, tab.label())
-                        .clicked()
-                    {
-                        app.help_tab = *tab;
-                    }
-                }
-            });
-            ui.separator();
+            let sections = parse_help_md(HELP_MD);
+            let body_height = (ui.available_height() - 40.0).max(260.0);
 
-            egui::ScrollArea::vertical()
-                .max_height(430.0)
-                .show(ui, |ui| match app.help_tab {
-                    HelpTab::GetStarted => render_get_started(ui),
-                    HelpTab::Functions => render_functions(ui),
-                    HelpTab::Usage => render_usage(ui),
-                    HelpTab::TipsAndTricks => render_tips(ui),
-                    HelpTab::PitfallsAndSafety => render_safety(ui),
-                    HelpTab::PlannedExtensions => render_planned(ui),
-                    HelpTab::BundledSkills => render_skills(app, ui),
-                    HelpTab::ProjectDocs => render_project_docs(app, ui),
-                    HelpTab::Licenses => render_licenses(ui),
-                    HelpTab::About => render_about(ui),
-                });
+            ui.horizontal_top(|ui| {
+                // Left side tab rail (210 px, one tab per line, full labels per B.2.4)
+                ui.allocate_ui_with_layout(
+                    egui::vec2(210.0, body_height),
+                    egui::Layout::top_down_justified(egui::Align::LEFT),
+                    |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_salt("help_tabs_rail")
+                            .show(ui, |ui| {
+                                for tab in HelpTab::all() {
+                                    if matches!(tab, HelpTab::BundledSkills | HelpTab::Licenses) {
+                                        ui.add_space(4.0);
+                                        ui.separator();
+                                        ui.add_space(4.0);
+                                    }
+                                    if ui
+                                        .selectable_label(app.help_tab == *tab, tab.label())
+                                        .clicked()
+                                    {
+                                        app.help_tab = *tab;
+                                    }
+                                }
+                            });
+                    },
+                );
+
+                ui.separator();
+
+                // Right content pane
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), body_height),
+                    egui::Layout::top_down(egui::Align::LEFT),
+                    |ui| {
+                        if let Some(section_key) = app.help_tab.help_section_key() {
+                            let content = sections.get(section_key).map(String::as_str);
+                            ui.horizontal(|ui| {
+                                ui.heading(app.help_tab.label());
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if let Some(text) = content {
+                                            if ui.button("Copy").clicked() {
+                                                ctx.copy_text(text.to_string());
+                                            }
+                                        }
+                                    },
+                                );
+                            });
+                            ui.separator();
+                            egui::ScrollArea::vertical()
+                                .id_salt(("help_section_scroll", section_key))
+                                .show(ui, |ui| match content {
+                                    Some(md) if !md.trim().is_empty() => {
+                                        markdown::render_markdown(ui, md);
+                                    }
+                                    _ => {
+                                        ui.colored_label(
+                                            Color32::from_rgb(240, 175, 55),
+                                            format!(
+                                                "This app's HELP.md has no {section_key} section yet."
+                                            ),
+                                        );
+                                    }
+                                });
+                        } else {
+                            egui::ScrollArea::vertical()
+                                .id_salt("help_special_scroll")
+                                .show(ui, |ui| match app.help_tab {
+                                    HelpTab::BundledSkills => render_skills(app, ctx, ui),
+                                    HelpTab::ProjectDocs => render_project_docs(app, ctx, ui),
+                                    HelpTab::Licenses => render_licenses(ui),
+                                    HelpTab::About => render_about(ui),
+                                    _ => {}
+                                });
+                        }
+                    },
+                );
+            });
 
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button("Close").clicked() {
+                if ui.button("Close (Esc)").clicked() {
                     app.show_help_center = false;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label("Shortcuts: Ctrl+K Palette | F1 Keys | Ctrl+J AI Dock");
+                    ui.label("Shortcuts: Ctrl+K Palette | F1 Keys | Ctrl+J AI Dock | Esc Close");
                 });
             });
         });
@@ -164,115 +300,21 @@ pub fn render_help_center(app: &mut RobotCraftGui, ctx: &egui::Context) {
     }
 }
 
-fn render_get_started(ui: &mut egui::Ui) {
-    ui.heading("What RobotCraft Is & 5-Step First-Run Tour");
-    ui.add_space(4.0);
-    ui.label("RobotCraft is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet. Live hardware drivers and policies stay in sibling peer servers (yahboom-mcp, loona-mcp, vla-mcp, isaac-mcp, open-drone-mcp); RobotCraft shows their telemetry, poses URDFs, runs planar kinematics and the LIDAR dojo, and sends confirm-gated control. It is not a second driver for every robot.");
-    ui.add_space(8.0);
-    for (step, detail) in [
-        ("1. Launch & Smoke Check", "Run `start.ps1` for the studio, or `robotcraft --smoke` to verify `Command::Status` headlessly."),
-        ("2. Probe Fleet Peers", "Open Yahboom Deck or Fleet Status (or run `robotcraft-cli peers`) to check yahboom-mcp (:10892), vla-mcp (:11024), and isaac-mcp (:11049) without moving hardware."),
-        ("3. Select Robot & Pose URDF", "Pick NoriRobotics A3 or Yahboom ROSMASTER from the Robots menu. Drag joint sliders in the 3D View to re-pose Nori's URDF link frames."),
-        ("4. Validate Kinematics & Dry-Run Teleop", "Check reachability (0.10 m to 0.85 m) in Kinematics Studio. Leave Confirm unchecked in Teleop/Yahboom Deck to inspect the `confirm_required` safety gate first."),
-        ("5. Automate via CLI, MCP & AI Dock", "Use `robotcraft-cli --mcp` for stdio JSON-RPC 2026-07-28, or press Ctrl+J for the local-first AI Chat Dock."),
-    ] {
-        ui.strong(step);
-        ui.label(detail);
-        ui.add_space(4.0);
-    }
-}
-
-fn render_functions(ui: &mut egui::Ui) {
-    ui.heading("Core Capabilities & Architecture");
-    ui.add_space(4.0);
-    for (title, body) in [
-        ("URDF Link Posing (robotcraft-core::urdf)", "Loads the URDF from `ROBOTCRAFT_NORI_URDF` or the file chosen with File > Open URDF... (no built-in path). Keeps revolute, continuous, and prismatic joints; clamps angles to [lower, upper]. Mesh STLs are not loaded: mesh-only links fall back to collision boxes or a 4 cm cube."),
-        ("Planar Forward Kinematics & Reachability Sphere", "4-link planar FK starting at z = 0.20 m with link lengths [0.25, 0.25, 0.15, 0.10] m. `validate_target_pose` enforces 0.10 m (self-collision floor) <= d <= 0.85 m (max reach)."),
-        ("Fleet HTTP Peers (robotcraft-hal::peers)", "yahboom-mcp (:10892), vla-mcp (:11024), isaac-mcp (:11049). Override URLs via `ROBOTCRAFT_YAHBOOM_URL`, `ROBOTCRAFT_VLA_URL`, `ROBOTCRAFT_ISAAC_URL` (set `off` to disable)."),
-        ("Live vs. Studio Fixtures", "Yahboom, Loona and open-drone query their peers; a card is live only when the peer says so. Saschibot, Nori A3, Bumi, Unitree Go2, CraftArm, and offline robots return labeled `source: studio-fixture` snapshots: a FIXTURE- id and motor count, no battery, not armed, zero velocity."),
-        ("Other Crafts Ecosystem", "Connects to yahboom-mcp, loona-mcp, vla-mcp, isaac-mcp and open-drone-mcp; reads norirobotics-mcp (URDF/STEP) and the archived rust-saschirob-mcp (DXF/STL); uses databasecraft-store (in memory, unused yet). Sibling Storytold Craft studios: cadcraft, celcraft."),
-    ] {
-        ui.strong(title);
-        ui.label(body);
-        ui.add_space(4.0);
-    }
-}
-
-fn render_usage(ui: &mut egui::Ui) {
-    ui.heading("Usage: Desktop GUI, CLI & MCP");
-    ui.add_space(4.0);
-    ui.strong("Desktop GUI");
-    ui.label("Switch workspaces from the left rail or Command Palette (Ctrl+K). Use Ctrl+J to open the local-first AI Chat Dock, and F1 / Ctrl+/ for Keyboard Shortcuts.");
-    ui.add_space(6.0);
-    ui.strong("CLI (`robotcraft-cli`, JSON stdout)");
-    ui.monospace(
-        "robotcraft-cli status\n\
-         robotcraft-cli peers\n\
-         robotcraft-cli telemetry yahboom_rover\n\
-         robotcraft-cli teleop --robot yahboom_rover --x 0.2 --confirm\n\
-         robotcraft-cli fk 0.0 0.35 1.20 -0.45\n\
-         robotcraft-cli urdf\n\
-         robotcraft-cli vla-call vla_wall infer_prepare --task-hint \"drive to doorway\" --target raspbot\n\
-         robotcraft-cli isaac-start --scene lab --confirm\n\
-         robotcraft-cli estop --reason \"operator halt\"",
-    );
-    ui.add_space(6.0);
-    ui.strong("MCP 2026-07-28 Stdio (`robotcraft-cli --mcp`)");
-    ui.label("Tools: robot_status, robot_list, robot_telemetry, robot_teleop, robot_estop, robot_peers, yahboom_call, vla_snapshot, vla_call, urdf_pose, isaac_snapshot, isaac_start, robotcraft_skill_read.");
-    ui.label("Resources: `resources/list` and `resources/read` expose `robotcraft://skills/<id>`.");
-}
-
-fn render_tips(ui: &mut egui::Ui) {
-    ui.heading("Tips & Tricks");
-    ui.add_space(4.0);
-    for tip in [
-        "Non-destructive dry runs: omit `--confirm` (or pass `confirm: false`) on Yahboom motion, VLA weight download, or Isaac job start to inspect `confirm_required` payloads before anything executes.",
-        "Skip offline peer delays: HTTP peers use a 400 ms connect timeout. Set `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, or `ROBOTCRAFT_ISAAC_URL=off` when working offline.",
-        "Custom URDF inspection: File > Open URDF..., or set `ROBOTCRAFT_NORI_URDF=/path/to/robot.urdf`, to pose any URDF in both `urdf_pose` and the 3D Viewport.",
-        "Instant navigation: press Ctrl+K (or Ctrl+Shift+P) to jump to any workspace, probe peers, or open any Help tab.",
-    ] {
-        ui.label(format!("• {tip}"));
-        ui.add_space(3.0);
-    }
-}
-
-fn render_safety(ui: &mut egui::Ui) {
-    ui.heading("Common Pitfalls & Safety Gates");
-    ui.add_space(4.0);
-    for item in [
-        "Actuator Tele-Op Confirm Gates: `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, `strafe_right`, and non-zero Yahboom twists stay local (`confirm_required: true`) until `confirm: true`.",
-        "Emergency Stop Bypasses Confirm: `robot_estop`, `robotcraft-cli estop`, the red EMERGENCY STOP button, `stop`/`stop_all`, and zero twist (0, 0, 0) immediately post `POST /api/v1/stop_all`.",
-        "VLA Whitelist & Weight Downloads: only whitelisted `(tool, operation)` pairs are forwarded. `vla_training` and `vla_agentic_workflow` are rejected. `vla_weights` `download` requires `confirm: true` (`X-VLA-Confirm: 1`).",
-        "Joint Limits & Reachability: URDF sliders clamp to `[lower, upper]` (or `[-pi, pi]`). `validate_target_pose` rejects targets < 0.10 m (self-collision) or > 0.85 m (max reach).",
-        "Peer Timeouts & Fixture Labeling: peers time out at 400 ms connect / 1500 ms read. Always verify `live: true` and `source: yahboom-mcp` before treating telemetry as physical hardware.",
-        "Port 14116 Notice: `CONTROL_PORT = 14116` is a status identifier; RobotCraft does not listen on TCP port 14116.",
-    ] {
-        ui.label(format!("• {item}"));
-        ui.add_space(3.0);
-    }
-}
-
-fn render_planned(ui: &mut egui::Ui) {
-    ui.heading("Planned Extensions (from docs/TIERED_PLAN.md)");
-    ui.add_space(4.0);
-    for item in [
-        "Numerical Inverse Kinematics (IK) solver and RRT* collision-free path planning with velocity limits (replacing canned AI workflow keyframes).",
-        "Native Gazebo and MuJoCo simulation bridges (beyond `isaac-mcp` health/scene/start).",
-        "STL/GLB mesh rendering in the 3D viewport and URDF loading in `web/three_viewer.html`.",
-        "Peer registry for the whole robotics fleet, persistent audit log, MuJoCo step via mujoco-mcp, Boomy hardware-in-the-loop check (docs/plans/ROBOTCRAFT_OVERHAUL_PLAN_2026-12-07.md).",
-        "Workspace-wide `#![forbid(unsafe_code)]` and Tofu Guard font-coverage audit.",
-    ] {
-        ui.label(format!("• {item}"));
-        ui.add_space(3.0);
-    }
-}
-
-fn render_skills(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
-    ui.heading("Bundled Skills (Embedded in robotcraft-core)");
-    ui.label("Also exposed over MCP via `resources/list`, `resources/read`, and `robotcraft_skill_read`.");
-    ui.add_space(6.0);
+fn render_skills(app: &mut RobotCraftGui, ctx: &egui::Context, ui: &mut egui::Ui) {
     let skills = bundled_skills();
     ui.horizontal(|ui| {
+        ui.heading("Bundled Skills");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if let Some(skill) = skills.get(app.selected_skill_idx) {
+                if ui.button("Copy").clicked() {
+                    ctx.copy_text(skill.content.to_string());
+                }
+            }
+        });
+    });
+    ui.label("Embedded in robotcraft-core and exposed over MCP via resources/list, resources/read, and robotcraft_skill_read.");
+    ui.add_space(6.0);
+    ui.horizontal_wrapped(|ui| {
         for (idx, skill) in skills.iter().enumerate() {
             if ui
                 .selectable_label(app.selected_skill_idx == idx, skill.id)
@@ -285,20 +327,33 @@ fn render_skills(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
     ui.separator();
     if let Some(skill) = skills.get(app.selected_skill_idx) {
         ui.strong(skill.title);
-        ui.label(format!("URI: {}", skill.uri));
-        ui.add_space(4.0);
-        ui.monospace(skill.content);
+        ui.label(RichText::new(format!("URI: {}", skill.uri)).monospace());
+        ui.add_space(6.0);
+        markdown::render_markdown(ui, skill.content);
     }
 }
 
-fn render_project_docs(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
-    let docs: [(&str, &str); 4] = [
+fn render_project_docs(app: &mut RobotCraftGui, ctx: &egui::Context, ui: &mut egui::Ui) {
+    let docs: [(&str, &str); 7] = [
         ("HELP.md", HELP_MD),
-        ("docs/PRD.md", PRD_MD),
-        ("docs/TIERED_PLAN.md", TIERED_PLAN_MD),
-        ("CHANGELOG_LATEST.md", RELEASE_NOTES),
+        ("README.md", README_MD),
+        ("IDEAI Guide", IDEAI_MD),
+        ("CLI & MCP", CLI_MCP_MD),
+        ("PRD.md", PRD_MD),
+        ("TIERED_PLAN.md", TIERED_PLAN_MD),
+        ("CHANGELOG", RELEASE_NOTES),
     ];
     ui.horizontal(|ui| {
+        ui.heading("Project Files & Docs");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if let Some((_, content)) = docs.get(app.selected_doc_idx) {
+                if ui.button("Copy").clicked() {
+                    ctx.copy_text((*content).to_string());
+                }
+            }
+        });
+    });
+    ui.horizontal_wrapped(|ui| {
         for (idx, (name, _)) in docs.iter().enumerate() {
             if ui
                 .selectable_label(app.selected_doc_idx == idx, *name)
@@ -310,47 +365,113 @@ fn render_project_docs(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
     });
     ui.separator();
     if let Some((_, content)) = docs.get(app.selected_doc_idx) {
-        ui.label(*content);
+        markdown::render_markdown(ui, content);
     }
 }
 
 fn render_licenses(ui: &mut egui::Ui) {
     ui.heading("Licenses & Legal Notices");
-    ui.add_space(4.0);
-    ui.label("RobotCraft is dual-licensed under MIT OR Apache-2.0.");
-    ui.label("Safety lint compliance: workspace crates enforce `#![deny(clippy::unwrap_used)]`, `#![deny(clippy::expect_used)]`, `#![deny(clippy::panic)]`, `#![deny(clippy::unimplemented)]`, and `#![deny(clippy::todo)]`.");
     ui.add_space(6.0);
-    ui.strong("Key Third-Party Crates");
-    for dep in [
-        "eframe / egui (MIT OR Apache-2.0) - Immediate-mode native GUI",
-        "tokio (MIT) - Async runtime for Command::dispatch",
-        "serde / serde_json (MIT OR Apache-2.0) - Serialization & MCP JSON-RPC",
-        "ureq (MIT OR Apache-2.0) - Synchronous HTTP client for fleet peers",
-        "urdf-rs (Apache-2.0) - URDF parser",
-        "k (Apache-2.0) - kinematic chains and forward kinematics",
-        "mesh-loader (Apache-2.0) - STL / COLLADA / OBJ mesh loading",
-        "clap (MIT OR Apache-2.0) - CLI argument parser",
-        "rusqlite (MIT) - Bundled SQLite backing databasecraft-store",
-        "chrono / thiserror (MIT OR Apache-2.0) - Timestamps & error types",
-    ] {
-        ui.label(format!("• {dep}"));
-    }
+    ui.label("RobotCraft is dual-licensed under MIT OR Apache-2.0.");
+    ui.label("Safety lint compliance: workspace crates enforce #![deny(clippy::unwrap_used)], #![deny(clippy::expect_used)], #![deny(clippy::panic)], #![deny(clippy::unimplemented)], and #![deny(clippy::todo)].");
+    ui.add_space(10.0);
+    egui::Grid::new("licenses_grid")
+        .num_columns(3)
+        .striped(true)
+        .spacing([16.0, 8.0])
+        .show(ui, |ui| {
+            ui.strong("Crate");
+            ui.strong("License");
+            ui.strong("Role");
+            ui.end_row();
+            for (name, lic, role) in [
+                (
+                    "eframe / egui",
+                    "MIT OR Apache-2.0",
+                    "Immediate-mode native GUI",
+                ),
+                ("pulldown-cmark", "MIT", "CommonMark parser for Help Center"),
+                ("tokio", "MIT", "Async runtime for Command::dispatch"),
+                (
+                    "serde / serde_json",
+                    "MIT OR Apache-2.0",
+                    "Serialization & MCP JSON-RPC",
+                ),
+                (
+                    "ureq",
+                    "MIT OR Apache-2.0",
+                    "Synchronous HTTP client for fleet peers",
+                ),
+                (
+                    "urdf-rs / k",
+                    "Apache-2.0",
+                    "URDF parser & kinematic chains",
+                ),
+                (
+                    "mesh-loader",
+                    "Apache-2.0",
+                    "STL / COLLADA / OBJ mesh loading",
+                ),
+                ("clap", "MIT OR Apache-2.0", "CLI argument parser"),
+                (
+                    "databasecraft-store / rusqlite",
+                    "MIT",
+                    "SQLite store for audit & IDEAI commitments",
+                ),
+                (
+                    "chrono / directories",
+                    "MIT OR Apache-2.0",
+                    "Timestamps & platform data paths",
+                ),
+            ] {
+                ui.monospace(name);
+                ui.label(lic);
+                ui.label(role);
+                ui.end_row();
+            }
+        });
 }
 
 fn render_about(ui: &mut egui::Ui) {
     ui.heading("About RobotCraft Studio");
-    ui.label(format!("Version: {APP_VERSION}"));
-    ui.label(format!("Profile: {}", crate::build_profile()));
-    ui.label(format!("Built: {BUILD_UTC}"));
-    ui.label(format!("Commit: {GIT_SHA}"));
-    ui.label(format!("Binary: {}", crate::binary_path()));
-    ui.label(format!("Control port label: {CONTROL_PORT}"));
-    ui.hyperlink(format!(
-        "https://github.com/sandraschi/robotcraft/releases/tag/v{APP_VERSION}"
-    ));
+    ui.add_space(8.0);
+    egui::Grid::new("about_grid")
+        .num_columns(2)
+        .striped(true)
+        .spacing([16.0, 8.0])
+        .show(ui, |ui| {
+            ui.strong("Version");
+            ui.monospace(APP_VERSION);
+            ui.end_row();
+            ui.strong("Profile");
+            ui.monospace(crate::build_profile());
+            ui.end_row();
+            ui.strong("Built (UTC)");
+            ui.monospace(BUILD_UTC);
+            ui.end_row();
+            ui.strong("Commit");
+            ui.monospace(GIT_SHA);
+            ui.end_row();
+            ui.strong("Binary");
+            ui.monospace(crate::binary_path());
+            ui.end_row();
+            ui.strong("Control Port Label");
+            ui.monospace(CONTROL_PORT.to_string());
+            ui.end_row();
+            ui.strong("License");
+            ui.label("MIT OR Apache-2.0");
+            ui.end_row();
+            ui.strong("Release");
+            ui.hyperlink(format!(
+                "https://github.com/sandraschi/robotcraft/releases/tag/v{APP_VERSION}"
+            ));
+            ui.end_row();
+        });
+    ui.add_space(12.0);
     ui.separator();
+    ui.add_space(6.0);
     ui.strong("Release Notes");
-    ui.label(RELEASE_NOTES);
+    markdown::render_markdown(ui, RELEASE_NOTES);
 }
 
 pub fn render_command_palette(app: &mut RobotCraftGui, ctx: &egui::Context) {
@@ -575,37 +696,87 @@ pub fn render_shortcuts_dialog(app: &mut RobotCraftGui, ctx: &egui::Context) {
     if !app.show_shortcuts_dialog {
         return;
     }
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        app.show_shortcuts_dialog = false;
+        return;
+    }
     let mut open = app.show_shortcuts_dialog;
     egui::Window::new("Keyboard Shortcuts")
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
-        .default_width(460.0)
+        .movable(true)
+        .min_size([560.0, 440.0])
+        .default_size([580.0, 460.0])
+        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(egui::Margin::same(16)))
         .show(ctx, |ui| {
-            egui::Grid::new("shortcuts_grid")
-                .num_columns(3)
-                .striped(true)
-                .show(ui, |ui| {
-                    ui.strong("Shortcut");
-                    ui.strong("Action");
-                    ui.strong("Scope");
-                    ui.end_row();
-                    for (key, desc, scope) in [
-                        ("Ctrl+Shift+P / Ctrl+K", "Open Command Palette", "Global"),
-                        ("Ctrl+/ / F1", "Open Keyboard Shortcuts", "Global"),
-                        ("Ctrl+J", "Toggle AI Chat Dock", "Global"),
-                        ("Escape", "Close Command Palette", "Overlay"),
-                        ("Left-Drag", "Orbit 3D Viewport", "3D View"),
-                        ("Scroll", "Zoom 3D Viewport", "3D View"),
-                    ] {
-                        ui.monospace(key);
-                        ui.label(desc);
-                        ui.label(scope);
-                        ui.end_row();
-                    }
-                });
+            ui.horizontal(|ui| {
+                ui.label("Filter:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut app.shortcuts_filter)
+                        .hint_text("Type a key or action...")
+                        .desired_width(f32::INFINITY),
+                );
+            });
             ui.add_space(8.0);
-            if ui.button("Close").clicked() {
+            ui.separator();
+            ui.add_space(6.0);
+
+            let needle = app.shortcuts_filter.trim().to_lowercase();
+            let groups: &[(&str, &[(&str, &str)])] = &[
+                (
+                    "Global Navigation",
+                    &[
+                        ("Ctrl+Shift+P / Ctrl+K", "Open Command Palette"),
+                        ("F1 / Ctrl+/", "Open Keyboard Shortcuts"),
+                        ("Ctrl+J", "Toggle AI Chat Dock"),
+                        ("Ctrl+Wheel / Ctrl+0", "Zoom UI / Reset Zoom"),
+                        ("Escape", "Close active Help, Shortcuts, or Palette dialog"),
+                    ],
+                ),
+                (
+                    "3D Viewport & Dojo",
+                    &[
+                        ("Left-Drag", "Orbit 3D Viewport"),
+                        ("Scroll", "Zoom 3D Viewport"),
+                        ("Click (Dojo)", "Set Patrol Goal Waypoint"),
+                    ],
+                ),
+            ];
+
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                for (group, rows) in groups {
+                    let matched: Vec<&(&str, &str)> = rows
+                        .iter()
+                        .filter(|(k, d)| {
+                            needle.is_empty()
+                                || k.to_lowercase().contains(&needle)
+                                || d.to_lowercase().contains(&needle)
+                                || group.to_lowercase().contains(&needle)
+                        })
+                        .collect();
+                    if matched.is_empty() {
+                        continue;
+                    }
+                    ui.strong(*group);
+                    ui.add_space(4.0);
+                    egui::Grid::new(("shortcuts_group", *group))
+                        .num_columns(2)
+                        .striped(true)
+                        .spacing([20.0, 8.0])
+                        .show(ui, |ui| {
+                            for (key, desc) in matched {
+                                ui.monospace(*key);
+                                ui.label(*desc);
+                                ui.end_row();
+                            }
+                        });
+                    ui.add_space(10.0);
+                }
+            });
+
+            ui.separator();
+            if ui.button("Close (Esc)").clicked() {
                 app.show_shortcuts_dialog = false;
             }
         });

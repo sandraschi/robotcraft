@@ -12,6 +12,7 @@ mod dojo_ui;
 mod fleet_ui;
 mod help_ui;
 mod intent_ui;
+mod markdown;
 mod mesh_view;
 mod preview;
 
@@ -72,6 +73,7 @@ pub struct RobotCraftGui {
     pub show_command_palette: bool,
     pub command_palette_query: String,
     pub show_shortcuts_dialog: bool,
+    pub shortcuts_filter: String,
     pub show_ai_chat_dock: bool,
     pub ai_chat_input: String,
     pub ai_chat_history: Vec<(String, String)>,
@@ -142,6 +144,7 @@ impl RobotCraftGui {
             show_command_palette: false,
             command_palette_query: String::new(),
             show_shortcuts_dialog: false,
+            shortcuts_filter: String::new(),
             show_ai_chat_dock: false,
             ai_chat_input: String::new(),
             ai_chat_history: vec![(
@@ -2137,11 +2140,19 @@ fn main() -> eframe::Result<()> {
         eprintln!("[robotcraft] audit log kept in memory only: {warning}");
     }
 
-    // Headless smoke test
+    // Headless smoke test (CRAFT_MENU_BAR_STANDARD 2B.1 & 2B.3)
     if args.contains(&"--smoke".to_string()) {
         println!("[robotcraft] Running headless smoke verification...");
+        let missing = help_ui::missing_help_sections();
+        if !missing.is_empty() {
+            eprintln!(
+                "[robotcraft] Smoke FAILED: HELP.md is missing required sections: {}",
+                missing.join(", ")
+            );
+            std::process::exit(1);
+        }
         let status = rt.block_on(dispatch(Command::Status, &store));
-        println!("[robotcraft] Smoke OK: {status}");
+        println!("[robotcraft] Smoke OK (HELP.md 7/7 sections): {status}");
         return Ok(());
     }
 
@@ -2252,5 +2263,32 @@ mod tests {
         app.dojo_robot_x = 3.0;
         app.dojo_robot_y = 4.0;
         assert_eq!(app.active_workspace, ActiveWorkspace::ApartmentDojo2D);
+    }
+
+    #[test]
+    fn help_md_satisfies_craft_menu_bar_standard_seven_sections() {
+        let missing = help_ui::missing_help_sections();
+        assert!(missing.is_empty(), "HELP.md missing sections: {missing:?}");
+        let parsed = help_ui::parse_help_md(help_ui::HELP_MD);
+        let usage = parsed
+            .get("Usage (GUI, CLI & MCP)")
+            .map(String::as_str)
+            .unwrap_or("");
+        assert!(usage.contains("### In the window"));
+        assert!(usage.contains("### On the command line"));
+        assert!(usage.contains("### For agents (MCP)"));
+        assert!(
+            parsed.contains_key("References & Bibliography"),
+            "HELP.md should keep References & Bibliography in its own ## section"
+        );
+    }
+
+    #[test]
+    fn help_tabs_cover_all_seven_sections_and_special_tabs() {
+        let keys: Vec<&str> = help_ui::HelpTab::all()
+            .iter()
+            .filter_map(|t| t.help_section_key())
+            .collect();
+        assert_eq!(keys, help_ui::HELP_SECTIONS);
     }
 }

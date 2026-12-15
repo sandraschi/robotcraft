@@ -7,7 +7,7 @@
 
 ---
 
-## 1. What RobotCraft Is & Does + Get Started
+## Get Started
 
 **RobotCraft** is the robotics studio and cockpit in front of the `sandraschi` robotics MCP fleet. Rather than reimplementing hardware drivers inside the studio, RobotCraft sits in front of sibling fleet servers and unifies:
 
@@ -27,7 +27,7 @@
 
 ---
 
-## 2. Functions
+## Functions
 
 ### Core Kinematics & URDF (`robotcraft-core`)
 
@@ -69,9 +69,9 @@ Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediatel
 
 ---
 
-## 3. Usage (GUI, CLI & MCP)
+## Usage (GUI, CLI & MCP)
 
-### Desktop GUI (`robotcraft-app`)
+### In the window
 
 - **Workspaces:** 3D View, 2D LIDAR Patrol Dojo, IDEAI Commitments, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
 - **Keyboard Accelerators:**
@@ -80,7 +80,7 @@ Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediatel
   - `Ctrl+J` - Toggle local-first **AI Chat Dock**
 - **Headless Smoke Test:** `robotcraft.exe --smoke` runs `Command::Status` and exits without creating a window.
 
-### CLI (`robotcraft-cli`)
+### On the command line
 
 Every CLI subcommand prints JSON to stdout:
 
@@ -107,7 +107,7 @@ robotcraft-cli intent step <intent_id> --confirm
 robotcraft-cli intent history <intent_id>
 ```
 
-### MCP `2026-07-28` Stdio Server (`robotcraft-cli --mcp`)
+### For agents (MCP)
 
 Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
@@ -117,7 +117,7 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
 ---
 
-## 4. Tips & Tricks
+## Tips & Tricks
 
 - **Non-Destructive Dry Runs:** Omit `--confirm` (CLI) or pass `confirm: false` (MCP) on `robot_teleop`, `yahboom_call`, `vla_call` (`download`), or `isaac_start`. RobotCraft returns `confirm_required: true` with the exact parsed payload without contacting hardware or starting jobs.
 - **Skip Offline Peer Delays:** Each HTTP peer call has a `400 ms` connect timeout. When working offline or only testing URDF/kinematics, set `ROBOTCRAFT_YAHBOOM_URL=off`, `ROBOTCRAFT_VLA_URL=off`, and `ROBOTCRAFT_ISAAC_URL=off`.
@@ -128,7 +128,7 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
 ---
 
-## 5. Common Pitfalls & Safety
+## Common Pitfalls & Safety
 
 1. **Actuator Tele-Op Confirm Gate:** `forward`, `backward`, `turn_left`, `turn_right`, `strafe_left`, `strafe_right`, and non-zero `TeleopTwist` commands for Yahboom **never** move hardware unless `confirm` is `true`.
 2. **Emergency Stop Always Bypasses Confirm:** `robot_estop`, `robotcraft-cli estop`, the red **EMERGENCY STOP** button, `yahboom_call` with `stop`/`stop_all`, and a zero twist `(0, 0, 0)` immediately post `POST /api/v1/stop_all` to `yahboom-mcp` with no confirmation gate. `robot_estop` goes to every registry peer with an e-stop path (yahboom-mcp, open-drone-mcp, bumi-mcp, norirobotics-mcp, teleoperator-mcp) and reports `success: true` only when at least one acknowledged; check `acknowledged_by`. A drone is asked to **hover**, because cutting its motors would drop it. If it refuses (for example while returning home on its own), that is reported and nothing else is sent: land or cut power in open-drone-mcp.
@@ -141,7 +141,7 @@ Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
 ---
 
-## 6. Planned Extensions
+## Planned Extensions
 
 Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 
@@ -154,7 +154,7 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 
 ---
 
-## 7. Other Crafts & Fleet Ecosystem
+## Other Crafts
 
 | Sibling App / Repo | Role & Handoff | Boundary |
 |---|---|---|
@@ -168,7 +168,9 @@ Tracked in [TIERED_PLAN.md](docs/TIERED_PLAN.md):
 | Other robotics servers | robotics-mcp, ros-mcp, gazebo-mcp, mujoco-mcp, unitree-mcp, bumi-mcp, norirobotics-mcp, limx-robotics-mcp, teleoperator-mcp, lidar-mcp. | In the peer registry (`peers.toml`): health, whitelisted reads, e-stop where they have one. Fleet workspace, `robotcraft-cli peers`, MCP `peer_detail`. |
 | `cadcraft` / `celcraft` | Sibling Storytold Craft workstations (CAD fabrication / 2D cel animation). | Share the Craft Menu Bar, Help Center, and CLI/MCP `--smoke` standard. |
 
-### References & IDEAI Bibliography
+---
+
+## References & Bibliography
 
 1. **Zheng, N., et al. (2026).** *Intent-driven embodied artificial intelligence.* National Science Review, Vol. 13, Issue 21, `nwag476`. DOI: `10.1093/nsr/nwag476`.
 2. **Bratman, M. E. (1987).** *Intention, Plans, and Practical Reason.* Harvard University Press (reprinted CSLI Publications, 1999).
