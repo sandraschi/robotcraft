@@ -18,7 +18,40 @@ pub fn render_apartment_dojo_2d(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
     ui.label(
         "Vienna Altbau Digital Twin (12m x 8m): 360-degree LIDAR raycasting, occupancy-grid A* patrol planner, and doorway clearance checker.",
     );
+
+    // Scan source: the simulated twin (no hardware needed) or a real USB
+    // YDLIDAR puck driven in-process by robotcraft-lidar.
+    ui.horizontal_wrapped(|ui| {
+        ui.label("Scan source:");
+        if ui
+            .selectable_label(!app.dojo_lidar_live, "Simulated floorplan (no hardware)")
+            .clicked()
+        {
+            app.dojo_lidar_live = false;
+            app.dojo_lidar_rx = None;
+            app.dojo_lidar_frame = None;
+            app.dojo_lidar_error.clear();
+        }
+        if ui
+            .selectable_label(app.dojo_lidar_live, "Live YDLIDAR puck (USB)")
+            .clicked()
+        {
+            app.dojo_lidar_live = true;
+        }
+        if app.dojo_lidar_live {
+            ui.label(
+                egui::RichText::new("direct USB driver, no peer server")
+                    .weak()
+                    .small(),
+            );
+        }
+    });
     ui.separator();
+
+    if app.dojo_lidar_live {
+        render_live_lidar_panel(app, ui, cyan, green, amber, red);
+        return;
+    }
 
     let twin = FloorplanTwin::vienna_altbau_seed();
 
@@ -315,4 +348,154 @@ pub fn render_apartment_dojo_2d(app: &mut RobotCraftGui, ui: &mut egui::Ui) {
             }
         });
     });
+}
+
+fn ensure_live_worker(app: &mut RobotCraftGui) {
+    if app.dojo_lidar_rx.is_none() {
+        app.dojo_lidar_error.clear();
+        app.dojo_lidar_rx = Some(robotcraft_core::lidar::spawn_live_worker());
+    }
+}
+
+fn poll_live_messages(app: &mut RobotCraftGui) {
+    let mut msgs = Vec::new();
+    if let Some(rx) = &app.dojo_lidar_rx {
+        while let Ok(m) = rx.try_recv() {
+            msgs.push(m);
+        }
+    }
+    for m in msgs {
+        match m {
+            robotcraft_core::lidar::LidarLiveMsg::Status(s) => {
+                app.dojo_lidar_status = s;
+                app.dojo_lidar_error.clear();
+            }
+            robotcraft_core::lidar::LidarLiveMsg::Frame(f) => {
+                app.dojo_lidar_frame = Some(f);
+                app.dojo_lidar_error.clear();
+            }
+            robotcraft_core::lidar::LidarLiveMsg::Error(e) => {
+                app.dojo_lidar_error = e;
+                app.dojo_lidar_frame = None;
+            }
+        }
+    }
+}
+
+fn render_live_lidar_panel(
+    app: &mut RobotCraftGui,
+    ui: &mut egui::Ui,
+    cyan: Color32,
+    green: Color32,
+    amber: Color32,
+    red: Color32,
+) {
+    ensure_live_worker(app);
+    poll_live_messages(app);
+
+    ui.horizontal_wrapped(|ui| {
+        if !app.dojo_lidar_status.is_empty() {
+            ui.colored_label(green, format!("Device: {}", app.dojo_lidar_status));
+        } else if app.dojo_lidar_error.is_empty() {
+            ui.label("Probing USB YDLIDAR puck...");
+        }
+        if ui.button("Reconnect").clicked() {
+            app.dojo_lidar_rx = None;
+            app.dojo_lidar_frame = None;
+            app.dojo_lidar_error.clear();
+        }
+        if ui.button("Back to simulated floorplan").clicked() {
+            app.dojo_lidar_live = false;
+            app.dojo_lidar_rx = None;
+            app.dojo_lidar_frame = None;
+            app.dojo_lidar_error.clear();
+        }
+    });
+
+    if !app.dojo_lidar_error.is_empty() {
+        ui.colored_label(amber, format!("LiDAR: {}", app.dojo_lidar_error));
+        ui.label(
+            "No puck? The Simulated floorplan mode needs no hardware. To add live scans, buy a \
+             YDLIDAR Tmini Plus USB LiDAR (AliExpress or Amazon, budget sensor class), plug it \
+             into a USB port, and click Reconnect. On Windows install the Silicon Labs CP210x \
+             driver (Windows Update or Microsoft Update Catalog) if Device Manager shows a \
+             warning icon and no COM port appears. Help > Get Started has the buying and \
+             install checklist.",
+        );
+        return;
+    }
+
+    if let Some(frame) = &app.dojo_lidar_frame {
+        let size = 520.0_f32;
+        let (rect, _resp) = ui.allocate_exact_size(Vec2::new(size, size), Sense::hover());
+        let painter = ui.painter_at(rect);
+        let bg = if app.is_dark_theme {
+            Color32::from_rgb(15, 23, 42)
+        } else {
+            Color32::from_rgb(241, 245, 249)
+        };
+        painter.rect_filled(rect, 6.0, bg);
+        let center = rect.center();
+        let max_mm = 6000.0_f32;
+        let r_px = size * 0.45;
+        let ring_col = if app.is_dark_theme {
+            Color32::from_rgba_unmultiplied(148, 163, 184, 60)
+        } else {
+            Color32::from_rgba_unmultiplied(100, 116, 139, 80)
+        };
+        for m in [2, 4, 6] {
+            let rr = r_px * (m as f32 * 1000.0 / max_mm);
+            painter.circle_stroke(center, rr, Stroke::new(1.0, ring_col));
+            painter.text(
+                Pos2::new(center.x + 4.0, center.y - rr - 8.0),
+                egui::Align2::LEFT_CENTER,
+                format!("{m} m"),
+                egui::FontId::proportional(10.0),
+                ring_col,
+            );
+        }
+        painter.line_segment(
+            [
+                Pos2::new(center.x - r_px, center.y),
+                Pos2::new(center.x + r_px, center.y),
+            ],
+            Stroke::new(1.0, ring_col),
+        );
+        painter.line_segment(
+            [
+                Pos2::new(center.x, center.y - r_px),
+                Pos2::new(center.x, center.y + r_px),
+            ],
+            Stroke::new(1.0, ring_col),
+        );
+        let mut closest = f32::MAX;
+        for (angle, dist, valid) in &frame.points {
+            if !*valid || *dist <= 0.0 {
+                continue;
+            }
+            if *dist < closest {
+                closest = *dist;
+            }
+            let rad = angle.to_radians();
+            let rr = r_px * (dist / max_mm).min(1.0);
+            let p = Pos2::new(center.x + rad.sin() * rr, center.y - rad.cos() * rr);
+            let col = if *dist < 600.0 { red } else { cyan };
+            painter.circle_filled(p, 1.8, col);
+        }
+        painter.circle_filled(center, 4.0, Color32::WHITE);
+        ui.label(
+            "Sensor at centre, 0 deg up; rings at 2/4/6 m; red points are closer than 600 mm.",
+        );
+        let closest_txt = if closest == f32::MAX {
+            "-".to_string()
+        } else {
+            format!("{closest:.0} mm")
+        };
+        ui.label(format!(
+            "Points: {} ({} valid) | Rotation: {:.0} rpm | Closest: {}",
+            frame.point_count, frame.valid_count, frame.rpm, closest_txt
+        ));
+    } else if app.dojo_lidar_error.is_empty() {
+        ui.label("Waiting for the first 360-degree rotation...");
+    }
 }

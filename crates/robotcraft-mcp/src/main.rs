@@ -190,6 +190,46 @@ enum Commands {
         #[command(subcommand)]
         cmd: IntentCli,
     },
+    /// Probe a USB YDLIDAR puck directly (model, firmware, health, port); no peer server
+    PuckStatus {
+        #[arg(long, default_value = "")]
+        port: String,
+    },
+    /// One 360-degree scan from a USB YDLIDAR puck (degrees, millimetres)
+    PuckScan {
+        #[arg(long, default_value_t = 3.0)]
+        timeout_s: f32,
+        #[arg(long, default_value = "")]
+        port: String,
+    },
+    /// Watch a USB YDLIDAR puck zone until it changes relative to the baseline rotation
+    PuckWatch {
+        #[arg(long, default_value = "zone")]
+        zone: String,
+        #[arg(long, default_value_t = 0.0)]
+        angle_min: f32,
+        #[arg(long, default_value_t = 360.0)]
+        angle_max: f32,
+        #[arg(long, default_value_t = 0.0)]
+        dist_min_mm: f32,
+        #[arg(long, default_value_t = 0.0)]
+        dist_max_mm: f32,
+        #[arg(long, default_value_t = 10.0)]
+        timeout_s: f32,
+        #[arg(long, default_value_t = 150.0)]
+        tolerance_mm: f32,
+        #[arg(long, default_value = "")]
+        port: String,
+    },
+}
+
+fn opt_port(s: &str) -> Option<String> {
+    let t = s.trim();
+    if t.is_empty() {
+        None
+    } else {
+        Some(t.to_string())
+    }
 }
 
 #[derive(Subcommand)]
@@ -496,6 +536,50 @@ fn main() {
         Some(Commands::Doorways { robot }) => {
             let res = rt.block_on(dispatch(
                 Command::CheckDoorwayClearance { robot_id: robot },
+                &store,
+            ));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::PuckStatus { port }) => {
+            let res = rt.block_on(dispatch(
+                Command::LidarStatus {
+                    port: opt_port(&port),
+                },
+                &store,
+            ));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::PuckScan { timeout_s, port }) => {
+            let res = rt.block_on(dispatch(
+                Command::LidarScan {
+                    port: opt_port(&port),
+                    timeout_s,
+                },
+                &store,
+            ));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::PuckWatch {
+            zone,
+            angle_min,
+            angle_max,
+            dist_min_mm,
+            dist_max_mm,
+            timeout_s,
+            tolerance_mm,
+            port,
+        }) => {
+            let res = rt.block_on(dispatch(
+                Command::LidarWatch {
+                    port: opt_port(&port),
+                    zone,
+                    angle_min,
+                    angle_max,
+                    dist_min_mm,
+                    dist_max_mm,
+                    timeout_s,
+                    tolerance_mm,
+                },
                 &store,
             ));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
@@ -961,6 +1045,45 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                         }
                     },
                     {
+                        "name": "lidar_status",
+                        "description": "Probe a USB YDLIDAR puck directly (in-process Rust driver, no peer server): port, baud, model, firmware, hardware, serial, health. Optional port.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "port": { "type": "string", "description": "Optional serial port (e.g. COM9); auto-discovers CP210x/CH340 when omitted" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "lidar_scan",
+                        "description": "Direct USB YDLIDAR single 360-degree scan: points with angle_deg, distance_mm, quality, is_valid. No peer server needed.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "port": { "type": "string" },
+                                "timeout_s": { "type": "number", "description": "Capture window in seconds (0.5..30, default 3)" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "lidar_watch",
+                        "description": "Direct USB YDLIDAR zone watch: baseline is the first rotation; returns when the zone flips present/clear or its nearest distance shifts beyond tolerance_mm on 2 consecutive rotations, or on timeout.",
+                        "inputSchema": {
+                            "type": "object",
+                            "required": ["angle_min", "angle_max"],
+                            "properties": {
+                                "port": { "type": "string" },
+                                "zone": { "type": "string", "description": "Zone name (default 'zone')" },
+                                "angle_min": { "type": "number", "description": "Wedge start in degrees (wraps across 0)" },
+                                "angle_max": { "type": "number", "description": "Wedge end in degrees (0..360 = full circle)" },
+                                "dist_min_mm": { "type": "number" },
+                                "dist_max_mm": { "type": "number", "description": "0 = unbounded" },
+                                "timeout_s": { "type": "number", "description": "Watch window 1..120 s (default 10)" },
+                                "tolerance_mm": { "type": "number", "description": "Distance delta threshold (default 150)" }
+                            }
+                        }
+                    },
+                    {
                         "name": "robot_intent",
                         "description": "IDEAI (Intent-Driven Embodied AI) commitment kernel: commit, evaluate, revise, step, suspend, abandon, show, list, or inspect history of explicit revisable robot commitments.",
                         "inputSchema": {
@@ -1202,6 +1325,50 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                     let robot_id = args["robot_id"].as_str().unwrap_or("saschibot").to_string();
                     rt.block_on(dispatch(Command::CheckDoorwayClearance { robot_id }, store))
                 }
+                "lidar_status" => {
+                    let port = args["port"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    rt.block_on(dispatch(Command::LidarStatus { port }, store))
+                }
+                "lidar_scan" => {
+                    let port = args["port"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    let timeout_s = args["timeout_s"].as_f64().unwrap_or(3.0) as f32;
+                    rt.block_on(dispatch(Command::LidarScan { port, timeout_s }, store))
+                }
+                "lidar_watch" => {
+                    let port = args["port"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    let zone = args["zone"].as_str().unwrap_or("zone").to_string();
+                    let angle_min = args["angle_min"].as_f64().unwrap_or(0.0) as f32;
+                    let angle_max = args["angle_max"].as_f64().unwrap_or(360.0) as f32;
+                    let dist_min_mm = args["dist_min_mm"].as_f64().unwrap_or(0.0) as f32;
+                    let dist_max_mm = args["dist_max_mm"].as_f64().unwrap_or(0.0) as f32;
+                    let timeout_s = args["timeout_s"].as_f64().unwrap_or(10.0) as f32;
+                    let tolerance_mm = args["tolerance_mm"].as_f64().unwrap_or(150.0) as f32;
+                    rt.block_on(dispatch(
+                        Command::LidarWatch {
+                            port,
+                            zone,
+                            angle_min,
+                            angle_max,
+                            dist_min_mm,
+                            dist_max_mm,
+                            timeout_s,
+                            tolerance_mm,
+                        },
+                        store,
+                    ))
+                }
                 "robot_intent" => {
                     match serde_json::from_value::<robotcraft_core::intent::model::IntentAction>(
                         args.clone(),
@@ -1298,8 +1465,11 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 24, "{names:?}");
+        assert_eq!(names.len(), 27, "{names:?}");
         for expected in [
+            "lidar_status",
+            "lidar_scan",
+            "lidar_watch",
             "robot_status",
             "robot_teleop",
             "robot_estop",
@@ -1318,6 +1488,33 @@ mod tests {
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }
+    }
+
+    #[test]
+    fn lidar_watch_rejects_invalid_zone_without_touching_hardware() {
+        let (rt, store) = rt_and_store();
+        let resp = handle_request(
+            &rt,
+            &store,
+            &json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {
+                    "name": "lidar_watch",
+                    "arguments": { "angle_min": 10.0, "angle_max": 10.0 }
+                }
+            }),
+        );
+        let text = resp
+            .as_ref()
+            .and_then(|r| r.pointer("/result/content/0/text"))
+            .and_then(|t| t.as_str())
+            .unwrap_or("");
+        assert!(
+            text.contains("angle_min and angle_max must differ"),
+            "unexpected lidar_watch response: {text}"
+        );
     }
 
     #[test]
