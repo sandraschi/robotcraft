@@ -5,7 +5,7 @@
 ![MCP stdio](https://img.shields.io/badge/MCP-stdio-purple)
 ![ArtCraft harness](https://img.shields.io/badge/ArtCraft-harness-green)
 
-**RobotCraft** is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet: it shows peer telemetry, poses URDF models, runs planar forward kinematics and a 2D LIDAR patrol dojo, and sends confirm-gated tele-op to the fleet servers that own the hardware. It is not a second driver for every robot. Inverse kinematics and a Gazebo bridge are planned, not built; MuJoCo runs through the confirm-gated `sim_step` (see the feature matrix below).
+**RobotCraft** is the robotics studio and cockpit in front of the sandraschi robotics MCP fleet: it shows peer telemetry, poses URDF models, runs planar forward kinematics and a 2D LIDAR patrol dojo, and sends confirm-gated tele-op to the fleet servers that own the hardware. It is not a second driver for every robot. One deliberate exception: a USB **YDLIDAR LiDAR puck** is read directly by the bundled `robotcraft-lidar` crate (real USB serial in Rust), so live LiDAR works on a fresh install with no Python sidecar and no second MCP server; `lidar-mcp` stays optional for its web console. Inverse kinematics and a Gazebo bridge are planned, not built; MuJoCo runs through the confirm-gated `sim_step` (see the feature matrix below).
 
 > **Owner's Manual (Read on iPhone / Tablet / Desktop)**: Download the [**EPUB 3 e-book**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.epub) (Apple Books, Kindle, Kobo, Calibre) or the [**Print-Ready A5 PDF**](https://github.com/sandraschi/robotcraft/releases/download/v0.4.0/robotcraft-manual-v0.4.0.pdf) ([source files](docs/booklet/)).
 >
@@ -21,18 +21,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-craft.ps1
 
 Installs the Windows app and the CLI (Start Menu shortcut, CLI on the user PATH). `-RegisterClients` also registers the MCP exe with the IDEs that are installed. `-Clients cursor,claude-desktop` limits that list. `-Mcpb` installs the Claude Desktop extension bundle.
 
+### Optional hardware: the LiDAR puck
+
+RobotCraft runs with no hardware at all (Simulated floorplan Dojo, URDF, kinematics, fixtures): in that state it is a capable visualizer. It comes into its own once at least one real device is attached. The cheapest first step is a USB **YDLIDAR Tmini Plus** puck (AliExpress/Amazon, budget sensor class). Plug it in, install the Silicon Labs CP210x driver if Device Manager shows a warning triangle and no COM port, then 2D Dojo -> **Scan source** -> **Live YDLIDAR puck (USB)**. No Python or second server is needed. Buying and install checklist: [docs/HARDWARE_ONBOARDING.md](docs/HARDWARE_ONBOARDING.md).
+
 ## Architecture
 
-Version **0.4.0** (pre-release; the last published release is v0.3.0). Four crates. The studio does not bind port 14116; that number is a control id in status JSON. Live hardware and policies stay in the peer servers.
+Version **0.4.0** (pre-release; the last published release is v0.3.0). Five crates. The studio does not bind port 14116; that number is a control id in status JSON. Live robot hardware and policies stay in the peer servers; the USB YDLIDAR puck is the one sensor read directly in-process.
 
 | Crate | Role |
 |---|---|
-| `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, Loona on `:11069`, VLA on `:11024`, Isaac on `:11049`, open-drone on `:11222`. Fixture telemetry for robots with no peer. No ROS, serial or UDP transport, by design. |
-| `robotcraft-core` | `Command::dispatch`. URDF loading and posing on `urdf-rs` + `k` with STL meshes (`model3d.rs`), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), IDEAI explicit commitment kernel (`intent/`), planar forward kinematics, reachability sphere. |
-| `robotcraft-mcp` | Stdio MCP `2026-07-28` (24 tools) and `robotcraft-cli`. |
+| `robotcraft-hal` | HTTP peers. Yahboom on `:10892`, Loona on `:11069`, VLA on `:11024`, Isaac on `:11049`, open-drone on `:11222`. Fixture telemetry for robots with no peer. No ROS, serial or UDP transport, by design (USB YDLIDAR sensors live in `robotcraft-lidar`, not the HAL). |
+| `robotcraft-lidar` | Direct USB YDLIDAR driver: CP210x/CH340 port discovery, baud probe, A5 5A answer headers, AA 55 scan packets with XOR checksum and node-width auto-detect, scan, live rotation frames, zone wedges + watch, JSONL clip recording. Verified against a captured Tmini Plus fixture and a hardware smoke test. |
+| `robotcraft-core` | `Command::dispatch`. URDF loading and posing on `urdf-rs` + `k` with STL meshes (`model3d.rs`), 2D Vienna Altbau LIDAR/A* patrol dojo (`dojo2d.rs`), direct LiDAR commands (`lidar.rs`), IDEAI explicit commitment kernel (`intent/`), planar forward kinematics, reachability sphere. |
+| `robotcraft-mcp` | Stdio MCP `2026-07-28` (27 tools) and `robotcraft-cli`. |
 | `robotcraft-app` | egui studio: 8-menu craft bar, local 3D viewport, 2D LIDAR Patrol Dojo, IDEAI Commitments studio, Yahboom deck, VLA studio, Help center & AI chat dock. |
 
 `web/three_viewer.html` is a separate browser viewport. It does not call the peers.
+
+The `lidar-mcp` peer in the registry stays optional: it serves its own web console and recorded sessions. Live LiDAR in RobotCraft uses the in-process `robotcraft-lidar` driver (Dojo **Live YDLIDAR puck** source, CLI `puck-status`/`puck-scan`/`puck-watch`, MCP `lidar_status`/`lidar_scan`/`lidar_watch`).
 
 ## Fleet peers
 
@@ -134,6 +141,8 @@ RobotCraft includes an **IDEAI Commitment Kernel** (`crates/robotcraft-core/src/
 | Planar forward kinematics, reach sphere | Implemented | |
 | Numerical IK, RRT* | Planned | |
 | 2D LIDAR patrol dojo, A*, doorway check | Implemented | simulated rays on a fixed floorplan |
+| Direct USB YDLIDAR puck (`robotcraft-lidar`) in the 2D Dojo (Live source), CLI `puck-status`/`puck-scan`/`puck-watch`, MCP `lidar_status`/`lidar_scan`/`lidar_watch` | Implemented | verified on a real YDLIDAR Tmini Plus (model 151) fixture + ignored hardware smoke; X2/X4/G4 expected by protocol, not yet tested on hardware; see [docs/gaps.md](docs/gaps.md) |
+| Optional hardware onboarding (buying + installing the LiDAR puck) | Implemented | [docs/HARDWARE_ONBOARDING.md](docs/HARDWARE_ONBOARDING.md), HELP.md Get Started |
 | AI motion workflows | Partial | canned keyframes, labelled `executed: false` |
 | Fixtures for Saschibot, Nori A3, Bumi, Unitree, CraftArm | Implemented | labelled `studio-fixture`, no invented state |
 | MuJoCo simulation via mujoco-mcp | Implemented | `sim_step`: Saschibot MJCF loaded, run, pose read, job stopped; confirm-gated; mujoco-mcp on the same machine |

@@ -25,6 +25,17 @@
 4. **Validate Kinematics & Dry-Run Teleop:** In **Kinematics Studio**, test planar forward kinematics and target reachability (`0.10 m` to `0.85 m`). In **Teleop Joystick** or **Yahboom Deck**, leave **Confirm** unchecked first to verify the `confirm_required` gate.
 5. **Automate via CLI or MCP:** Run `robotcraft-cli --mcp` for stdio JSON-RPC `2026-07-28` integration with Cursor, Claude, Antigravity, or OpenCode, or press `Ctrl+J` in the studio to open the local-first AI Chat Dock.
 
+### Optional Hardware: the YDLIDAR LiDAR Puck (Buy and Install)
+
+RobotCraft needs **no hardware to install or run**: the 3D viewport, URDF posing, kinematics, IDEAI commitments, fleet fixtures, and the 2D LIDAR Patrol Dojo in **Simulated floorplan** mode all work without a single device attached. In that state it is a capable **visualizer**. It comes into its own once at least one real device is attached; the cheapest first step is a USB LiDAR puck, which RobotCraft drives directly through the bundled `robotcraft-lidar` crate (no Python, no second MCP server).
+
+- **What to buy:** a **YDLIDAR Tmini Plus** (model 151, 230400 baud). This is the unit the direct driver was verified against. Other YDLIDAR SDK-protocol models (X2, X4, G1, G4, S2, S4, S2B, S4B) are expected to work (baud and packet width auto-detect) but are not yet tested on real hardware in RobotCraft.
+- **Where to buy:** AliExpress or Amazon - search **"YDLIDAR Tmini Plus"** and prefer official YDLIDAR store listings. Budget sensor class, listings vary from roughly USD 30 to 80 depending on model and cable; prices change, check the listing at purchase time. The box carries the sensor head, a USB-to-UART adapter board (CP2102 on the tested unit) and a USB cable. It is bus powered; use a direct port or a powered hub.
+- **Install on Windows:** plug the puck into USB. Open Device Manager -> Ports. You want **"Silicon Labs CP210x USB to UART Bridge (COMx)"**. If you see **"CP2102 USB to UART Bridge Controller"** with a warning triangle, the driver is missing: right-click -> Update driver, let Windows search (Windows Update optional drivers), or install the Silicon Labs CP210x driver from the Microsoft Update Catalog and run `pnputil /add-driver silabser.inf /install` elevated. Bluetooth COM ports are a false lead; the adapter is a USB port.
+- **Verify:** `robotcraft-cli puck-status` prints `success: true`, port, model `TminiPlus`, firmware, hardware, serial, health `good`.
+- **Use it:** 2D LIDAR Patrol Dojo -> **Scan source** -> **Live YDLIDAR puck (USB)**. The panel connects automatically, draws one frame per rotation (points, closest return, rpm), has **Reconnect**, and **Simulated floorplan** returns to the twin. CLI: `puck-status`, `puck-scan [--timeout-s 3]`, `puck-watch --zone doorway --angle-min 150 --angle-max 210 --timeout-s 30`. MCP: `lidar_status`, `lidar_scan`, `lidar_watch`.
+- **No puck?** Simulated floorplan mode and `robotcraft-cli lidar-scan --x 2.5 --y 3.7 --rays 72` need no hardware. Full guide: [docs/HARDWARE_ONBOARDING.md](docs/HARDWARE_ONBOARDING.md).
+
 ---
 
 ## Functions
@@ -38,6 +49,7 @@
 | `KinematicsSolver::validate_target_pose` | Evaluates Euclidean distance `d = sqrt(x^2 + y^2 + z^2)`. Rejects `d < 0.10 m` (self-collision zone) and `d > 0.85 m` (maximum arm reach). |
 | Hardcoded Kinematic Models | `Yahboom-ROSMASTER-X3` (4-DOF), `CraftArm-6DOF` (6-DOF), `Saschibot-Mobile-P6` (14-DOF), `NoriRobotics A3` (16-DOF), and `Noetix Bumi` (21-DOF). |
 | `Command::dispatch` | Single async command bus shared by `robotcraft-app`, `robotcraft-cli`, and `robotcraft-mcp`. |
+| `robotcraft-lidar` (`protocol`, `device`, `zones`, `watch`) | Direct USB YDLIDAR over serial: CP210x/CH340 port discovery, baud probe (230400/115200/500000), A5 5A answer headers, AA 55 scan packets with XOR checksum and 2/3/4-byte node auto-detect, angle interpolation, ring-start CT rpm, scan, live frames, zone wedges (wrap, full circle) with 2-rotation debounced change detection, JSONL clip recording. Verified against a real Tmini Plus fixture (`tests/fixtures/tminiplus_capture.json`); ignored hardware smoke `cargo test -p robotcraft-lidar --test hardware_smoke -- --ignored`. No Python, no peer server. |
 | `intent::dispatch_intent` | IDEAI Commitment Kernel (`proposed`, `committed`, `revising`, `suspended`, `blocked_by_value`, `satisfied`, `abandoned`). Evaluates Layer 4 value invariants (`NoFixtureIllusion`, `TeleopUnclaimed`, `RequireOperatorConfirm`, `MaxStepBudget`) before Layer 1/2 world assumptions (`DoorwayClearanceOk`, `PathReachable`, `BatteryAtLeast`, `PeerLive`). Persists commitments, evaluations, and causal revision timelines in `robotcraft.db`. |
 
 ### Understanding IDEAI (Educational Primer)
@@ -73,7 +85,7 @@ Set any `ROBOTCRAFT_*_URL=off` (or empty string) to disable that peer immediatel
 
 ### In the window
 
-- **Workspaces:** 3D View, 2D LIDAR Patrol Dojo, IDEAI Commitments, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
+- **Workspaces:** 3D View, 2D LIDAR Patrol Dojo (Simulated floorplan or Live YDLIDAR puck source), IDEAI Commitments, AI Motion Workflows, CAD Plans & BOM, Live Telemetry, Teleop Joystick, Kinematics Studio, Fleet Status, Yahboom Deck, and VLA Studio.
 - **Keyboard Accelerators:**
   - `Ctrl+Shift+P` or `Ctrl+K` - Open **Command Palette**
   - `Ctrl+/` or `F1` - Open **Keyboard Shortcuts**
@@ -111,7 +123,7 @@ robotcraft-cli intent history <intent_id>
 
 Stdout is 100% JSON-RPC; diagnostics go to stderr.
 
-- **Tools (24):** `robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `robot_intent`, `robotcraft_skill_read`.
+- **Tools (27):** `robot_status`, `peer_detail`, `peer_get`, `audit_log`, `saschibot_spec`, `sim_step`, `robot_list`, `robot_telemetry`, `robot_teleop`, `robot_estop`, `robot_peers`, `yahboom_call`, `loona_call`, `vla_snapshot`, `vla_call`, `urdf_pose`, `isaac_snapshot`, `isaac_start`, `floorplan_twin`, `simulate_lidar_scan`, `plan_patrol_path`, `check_doorway_clearance`, `lidar_status`, `lidar_scan`, `lidar_watch`, `robot_intent`, `robotcraft_skill_read`.
 - **Notifications** (requests without an `id`, such as `notifications/initialized`) get no response, as JSON-RPC requires.
 - **Resources:** `resources/list` and `resources/read` expose the bundled skills under `robotcraft://skills/<id>` (`text/markdown`).
 

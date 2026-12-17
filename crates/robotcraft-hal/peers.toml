@@ -118,9 +118,9 @@ kind = "sensor"
 base_url = "http://127.0.0.1:11228"
 health_path = "/api/health"
 status_path = "/api/status"
-capabilities = ["health", "scans"]
+capabilities = ["health", "scans", "zones", "sessions", "live"]
 hardware = "unknown"
-note = "YDLIDAR over USB serial. lidar_configured means a port is set, not that the sensor answers."
+note = "Optional lidar-mcp peer (web console, recorded sessions, zones). RobotCraft also reads a USB YDLIDAR puck directly in-process via robotcraft-lidar (no peer needed); this peer is not required for live LiDAR."
 [peer.read_paths]
 status = "/api/status"
 scans = "/api/scans"
