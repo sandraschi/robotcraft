@@ -2,6 +2,7 @@
 members = [
     "crates/robotcraft-core",
     "crates/robotcraft-hal",
+    "crates/robotcraft-lidar",
     "crates/robotcraft-mcp",
     "crates/robotcraft-app",
 ]

@@ -16,6 +16,7 @@ pub mod i18n;
 pub mod intent;
 pub mod keyframes;
 pub mod kinematics;
+pub mod lidar;
 pub mod model3d;
 pub mod saschibot;
 pub mod settings;
@@ -161,6 +162,51 @@ pub enum Command {
     Intent {
         action: intent::model::IntentAction,
     },
+    /// Direct USB YDLIDAR probe (in-process Rust driver; no peer server needed).
+    LidarStatus {
+        #[serde(default)]
+        port: Option<String>,
+    },
+    /// Direct USB YDLIDAR single 360-degree scan (degrees / millimetres).
+    LidarScan {
+        #[serde(default)]
+        port: Option<String>,
+        #[serde(default = "default_lidar_timeout_s")]
+        timeout_s: f32,
+    },
+    /// Direct USB YDLIDAR zone watch: waits for a change relative to the baseline rotation.
+    LidarWatch {
+        #[serde(default)]
+        port: Option<String>,
+        #[serde(default = "default_lidar_zone_name")]
+        zone: String,
+        angle_min: f32,
+        angle_max: f32,
+        #[serde(default)]
+        dist_min_mm: f32,
+        #[serde(default)]
+        dist_max_mm: f32,
+        #[serde(default = "default_lidar_watch_timeout_s")]
+        timeout_s: f32,
+        #[serde(default = "default_lidar_tolerance_mm")]
+        tolerance_mm: f32,
+    },
+}
+
+fn default_lidar_timeout_s() -> f32 {
+    3.0
+}
+
+fn default_lidar_watch_timeout_s() -> f32 {
+    10.0
+}
+
+fn default_lidar_tolerance_mm() -> f32 {
+    150.0
+}
+
+fn default_lidar_zone_name() -> String {
+    "zone".to_string()
 }
 
 /// The command bus. Gated and stop commands are written to the audit log, whatever the result.
@@ -614,6 +660,27 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
                 "doorways": clearances
             })
         }
+        Command::LidarStatus { port } => lidar::status_json(port),
+        Command::LidarScan { port, timeout_s } => lidar::scan_json(port, timeout_s),
+        Command::LidarWatch {
+            port,
+            zone,
+            angle_min,
+            angle_max,
+            dist_min_mm,
+            dist_max_mm,
+            timeout_s,
+            tolerance_mm,
+        } => lidar::watch_json(
+            port,
+            &zone,
+            angle_min,
+            angle_max,
+            dist_min_mm,
+            dist_max_mm,
+            timeout_s,
+            tolerance_mm,
+        ),
     }
 }
 

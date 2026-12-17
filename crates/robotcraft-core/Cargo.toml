@@ -7,6 +7,7 @@ authors.workspace = true
 
 [dependencies]
 robotcraft-hal = { path = "../robotcraft-hal" }
+robotcraft-lidar = { path = "../robotcraft-lidar" }
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
