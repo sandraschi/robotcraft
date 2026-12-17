@@ -1,0 +1,483 @@
+{
+  "source": "YDLIDAR Tmini Plus on COM9 @230400, captured with lidar-mcp Python driver",
+  "baud": 230400,
+  "port": "COM9",
+  "device_info": {
+    "header_hex": "a55a1400000004",
+    "payload_hex": "9702010102000206000000080000000800000901",
+    "expected": {
+      "size": 20,
+      "type": 4,
+      "model": 151,
+      "firmware_raw": 258,
+      "firmware_major": 1,
+      "firmware_minor": 2,
+      "hardware": 1,
+      "serial_hex": "02000206000000080000000800000901"
+    }
+  },
+  "health": {
+    "header_hex": "a55a0300000006",
+    "payload_hex": "000000",
+    "expected": {
+      "status": 0,
+      "error_code": 0
+    }
+  },
+  "scan": {
+    "response_hex": "a55a0500004081",
+    "stream_hex": "aa5500281d3f4d48990a307c04317804308804308804308804309c0430980431980431a80432a40432ac0433000034cc0433d40433e40433f80432f804340000341805352405342805353805343c05364c05366005376c0536700537780537880538980537a80537b00537cc0536dc0536e40536f005360c06361c06352406354006aa5500288348dd510b66344006345406346806358406359c0635b40635d00635e806350807352c0735480734600734000034ac0734c00733e4072800002300002b00002f000030b005329c05349c05349c05359005359005369405368805368405378805378005377405377c0537800536840536900535900534940532a0052f0000aa5500281352715b814d2a00003800003a00003920072600001700001a00001d00002ee8073700001300000900000c00000d60360f04360dc0350c90350c80350c70350c54350b3c350b38350c08350d00350d00350d04350e28350f70350dd0350c5c3610000013e83712f43710ec370100000b0000120000122c38135038136c38aa550028a75be7648e4313843813a03812d0381200391124390f983915000016dc3a16e43a16f03a16083b16203b15383b15403b156c3b15883b14a03b15bc3b14d43b15043c14243c0800000600000500000b00000e00000ed82a0e782a0f382a0f1c2a0e142a0f00000e282b0b00000c00000c00000c00000e00000e00000f0000aa5500281d65ff6eb06914fc231cd4231cd0231a0824160000172425177c2417e02317402318a8221920221990211a0c211aa8201b2c201cb01f1c301f1cbc1e1d5c1e1dec1d1d801d1d1c1d1ec01c1e641c1f141c1ebc1b1f781b1f201b1fcc1a20841a20401a20fc1921bc19217819223c1922041922c418238418234c18231818aa550028356f85788f6724ec1724c41724a01725b41724e41723241824581824901824dc1823181923601923901922d41921141a225c1a21b01a21f41a21501b21a41b20e01b20441c20981c20e81c1f481d1fa01d1ffc1d1f681e1ed01e1e401f1da01f1d2c201d98201c0c211c80211b00221b84221a142310c0230d50240f2c24aa550028bb78998283d01998231a78231b5c231a28231b10231be4221bd0221bb4221b94221c78221c5c221c30221c28221d18221ce8211cd8211dcc211db0211a9c211b84211968211000001000000f00000f00000e00000d00000c00000b00000500000a00000f18300400000f0000130000060c3706000007383f09000009a84faa550028cf828f8cef2d09644f09844f09544f0b6c4f0a544f08844f000000000000010000030000050000056c160528160928160f50160b60161a00002bb4172ab81726d4172410181758180c00000a00001000000c74520c00000ccc4f0d60500b2c500900000a6c430e8c430eb4430acc430a98430820430874420adc4208a442aa550028c58ca99673750600000800000c00000db4500c04510d00000da4510c7c510cec510a945208fc5209bc5208000008b85308745309000007145407000008bc550738550770550800000898560900000ce4590d605a08845907000008305608c05409285309c8510a88500a344f0b084e0ccc4c0c844b0c8c4a0d6c490d5c48aa550028df969da0834f0e5c470e6c460e7c450e8c4407000006000006000006bc3a08cc390cfc380750380b00000c64360c14360cac350e1c350dc0340b38340ca8330b20330b9c320b14320fa8310fe0310f44320e9c320ef432106433113c3416a83417403416d43317743317003317b03217483217f43117943118403118f030aa550028d3a0e3aa6a6818b03018483018143018c82f19802f192c2f19f02e19982e19602e191c2e19c82d1a842d1a482d19102d19c82c198c2c19502c19182c19d82b18982b18602b18302b18ec2a18cc2a19a02a19802a19542a192c2a19f82919d4291abc291aa0291a68291a50291a30291b10291bf8281bd0281bbc281ba028aa55002519ab3100aefe1b80281c68281c4c281b38281c14281c04281cec271cd4271cb8271c9c271c80271c70271c64271c30271500000fd4241d00001d04271de8261dec261ddc261ed0261dc0261ec0261dc4261eb4261dac261da8261da0261d94261d94261d90261d94261d94261d94261d98261d8c26aa5539016700670016721d9826aa55002887009f0a64511da0261e98261ea4261eb0261eb4261fc4261cb4260e00001000001300001600001800001900001b00001e00002100002000002100002200002400002500002600002600002700002800002a00002a00002b00002c00002d00002e00002f00002f0000300000310000310000320000320000330000340000aa550028bf0af514e76034680935380934000035d40837b008368408370000383408380000380000380000380000387807385c07373c07382c0737000036000036000036b406369806368006340000354c06364406352c0636200636080637080635000036d80536c40536c00536a805358c05349405340000336405325c05334c05aa55002817153f1f2373324405312c05323405321c05320c0531080532f80432f00433e40434dc0433000033b004349804348804338804319404320000337004336004336804335c04325c04326404326404336004325004325c04315404304c04314c04303c042f3c042e2c042e34042e34042d2c042d34042d34042c34042b0000aa5500285f1fb929424b2b28042a14042a28042a28042a00002a10042bfc032c08042d00002eec032f000030b80331b80332ac0331b40332ac0331a80332980332a803329803329003338403348c03338403328003328803328c03329803",
+    "packets": [
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 38,
+        "first_point": {
+          "angle_deg": 126.22,
+          "distance_mm": 287.0,
+          "quality": 48,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 135.64,
+          "distance_mm": 330.0,
+          "quality": 52,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 144.59,
+          "distance_mm": 400.0,
+          "quality": 53,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 34,
+        "first_point": {
+          "angle_deg": 145.02,
+          "distance_mm": 400.0,
+          "quality": 52,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 154.61,
+          "distance_mm": 364.0,
+          "quality": 48,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 163.72,
+          "distance_mm": 0.0,
+          "quality": 47,
+          "is_sync": false,
+          "is_valid": false
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 25,
+        "first_point": {
+          "angle_deg": 164.14,
+          "distance_mm": 0.0,
+          "quality": 42,
+          "is_sync": false,
+          "is_valid": false
+        },
+        "mid_point": {
+          "angle_deg": 173.75,
+          "distance_mm": 3407.0,
+          "quality": 11,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 182.88,
+          "distance_mm": 3611.0,
+          "quality": 19,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 26,
+        "first_point": {
+          "angle_deg": 183.3,
+          "distance_mm": 3617.0,
+          "quality": 19,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 192.78,
+          "distance_mm": 3849.0,
+          "quality": 20,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 201.8,
+          "distance_mm": 0.0,
+          "quality": 15,
+          "is_sync": false,
+          "is_valid": false
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 39,
+        "first_point": {
+          "angle_deg": 202.22,
+          "distance_mm": 2303.0,
+          "quality": 20,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 212.35,
+          "distance_mm": 1888.0,
+          "quality": 29,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 221.98,
+          "distance_mm": 1542.0,
+          "quality": 35,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 40,
+        "first_point": {
+          "angle_deg": 222.41,
+          "distance_mm": 1531.0,
+          "quality": 36,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 231.96,
+          "distance_mm": 1809.0,
+          "quality": 32,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 241.03,
+          "distance_mm": 2315.0,
+          "quality": 15,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 25,
+        "first_point": {
+          "angle_deg": 241.45,
+          "distance_mm": 2278.0,
+          "quality": 25,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 251.57,
+          "distance_mm": 2138.0,
+          "quality": 25,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 261.19,
+          "distance_mm": 5098.0,
+          "quality": 9,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 29,
+        "first_point": {
+          "angle_deg": 261.61,
+          "distance_mm": 5081.0,
+          "quality": 9,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 271.61,
+          "distance_mm": 1540.0,
+          "quality": 36,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 281.11,
+          "distance_mm": 4265.0,
+          "quality": 8,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 30,
+        "first_point": {
+          "angle_deg": 281.53,
+          "distance_mm": 0.0,
+          "quality": 6,
+          "is_sync": false,
+          "is_valid": false
+        },
+        "mid_point": {
+          "angle_deg": 291.68,
+          "distance_mm": 5468.0,
+          "quality": 7,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 301.31,
+          "distance_mm": 4631.0,
+          "quality": 13,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 36,
+        "first_point": {
+          "angle_deg": 301.73,
+          "distance_mm": 4567.0,
+          "quality": 14,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 311.73,
+          "distance_mm": 3239.0,
+          "quality": 11,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 321.22,
+          "distance_mm": 3132.0,
+          "quality": 24,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 40,
+        "first_point": {
+          "angle_deg": 321.64,
+          "distance_mm": 3116.0,
+          "quality": 24,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 331.96,
+          "distance_mm": 2776.0,
+          "quality": 24,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 341.77,
+          "distance_mm": 2600.0,
+          "quality": 27,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 121,
+        "rpm": 0.0,
+        "point_count": 37,
+        "valid_count": 35,
+        "first_point": {
+          "angle_deg": 342.19,
+          "distance_mm": 2592.0,
+          "quality": 27,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 351.28,
+          "distance_mm": 2490.0,
+          "quality": 29,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 0.38,
+          "distance_mm": 2467.0,
+          "quality": 29,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 57,
+        "consumed": 13,
+        "rpm": 168.0,
+        "point_count": 1,
+        "valid_count": 1,
+        "first_point": {
+          "angle_deg": 0.8,
+          "distance_mm": 2470.0,
+          "quality": 29,
+          "is_sync": true,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 0.8,
+          "distance_mm": 2470.0,
+          "quality": 29,
+          "is_sync": true,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 0.8,
+          "distance_mm": 2470.0,
+          "quality": 29,
+          "is_sync": true,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 7,
+        "first_point": {
+          "angle_deg": 1.05,
+          "distance_mm": 2472.0,
+          "quality": 29,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 11.4,
+          "distance_mm": 0.0,
+          "quality": 37,
+          "is_sync": false,
+          "is_valid": false
+        },
+        "last_point": {
+          "angle_deg": 21.23,
+          "distance_mm": 0.0,
+          "quality": 52,
+          "is_sync": false,
+          "is_valid": false
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 28,
+        "first_point": {
+          "angle_deg": 21.48,
+          "distance_mm": 602.0,
+          "quality": 52,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 31.96,
+          "distance_mm": 422.0,
+          "quality": 54,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 41.91,
+          "distance_mm": 339.0,
+          "quality": 51,
+          "is_sync": false,
+          "is_valid": true
+        }
+      },
+      {
+        "ct": 0,
+        "consumed": 130,
+        "rpm": 0.0,
+        "point_count": 40,
+        "valid_count": 37,
+        "first_point": {
+          "angle_deg": 42.17,
+          "distance_mm": 337.0,
+          "quality": 50,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "mid_point": {
+          "angle_deg": 52.59,
+          "distance_mm": 279.0,
+          "quality": 51,
+          "is_sync": false,
+          "is_valid": true
+        },
+        "last_point": {
+          "angle_deg": 62.48,
+          "distance_mm": 0.0,
+          "quality": 43,
+          "is_sync": false,
+          "is_valid": false
+        }
+      }
+    ],
+    "consumed_total": 1954,
+    "tail_unparsed_hex": "aa5500285f1fb929424b2b28042a14042a28042a28042a00002a10042bfc032c08042d00002eec032f000030b80331b80332ac0331b40332ac0331a80332980332a803329803329003338403348c03338403328003328803328c03329803"
+  }
+}
