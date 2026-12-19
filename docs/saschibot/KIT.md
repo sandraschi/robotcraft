@@ -32,7 +32,7 @@ channel. Realistically needs the startup connexion (b).
 
 Only the hard-to-get PRC parts, pre-tested on the Wave-1 bench rig before packing:
 
-- 12–16x Feetech STS3215 + 4x STS3095 (or 2x Damiao DM-J4304 for Exceed shoulders)
+- 12–16x Feetech STS3215 + 4x STS3095 (or 2x Damiao DM-J4340 for Exceed shoulders)
 - 3-stage 700 mm lift column + 200 mm geared drive wheels + extrusion
 - FE-URT-1 USB adapters, RPLiDAR C1/A1, USB cameras
 - Printed arm sets optional add-on (TMW batch)

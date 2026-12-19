@@ -53,7 +53,7 @@ Saschirob eliminates the need for expensive exotic machining by taking full adva
 | **End Effectors** | Robonine 84 mm parallel jaw grippers | High-friction compliant pads capable of grasping standard domestic objects up to 1.5 kg. |
 | **Actuators** | 14x Feetech STS serial servos (1 Mbps) | Closed-loop magnetic encoders, onboard current & temperature sensing, daisy-chainable. |
 | **Base Drive** | Differential drive (200 mm wheels) + 4 casters (Option A show config; Option B: 2 rear casters + front ski horns) | 651 mm wheel stance with 590x470 mm caster polygon ensures tip-over stability under full forward arm extension. |
-| **Power Supply** | 25.6V 20Ah LiFePO4 battery (512 Wh) - design target; 12.8V local ballast variant per BOM | Inherently safe chemistry, 40A main fuse, 4 isolated DC-DC rails (24V, 12V, 7.4V, 5V). |
+| **Power Supply** | 25.6V 20Ah LiFePO4 battery (512 Wh) - design target; 12.8V local ballast variant per BOM | Inherently safe chemistry, 40A main fuse, 24V direct bus plus 3 buck rails (12V servo buses, 19V host compute, 5.1V logic). |
 | **Safety E-Stop** | Dual-loop Category 0 + Category 1 (hardware target <15 ms per electrical spec; power-off brake 30 ms) | Hardware relay physically cuts actuator power; software optocoupler triggers zero-torque halt. |
 
 ---
@@ -94,7 +94,7 @@ To introduce Saschirob to students and faculty at TU Wien (Karlsplatz, Vienna):
 | **Tier 1: Core Scaffold** | ✅ Complete (system) | Rust workspace, CLI `--json`, 14 MCP stdio tools, headless smoke test. |
 | **Tier 2: STS Servo Bus** | ✅ Complete (codec) / ⚠️ unverified (map) | 1 Mbps `SYNC_WRITE` / `SYNC_READ` broadcast codecs, thermal & current protection latches. Register map explicitly unverified against hardware. |
 | **Tier 3: Mechanical Spec** | ✅ Complete (spec - CAD stage) | IGUS Drylin W dual-rail, HTD-5M timing belt cascade, 22.7 Nm cantilever moment verified on paper. Options A/B tagged; no metal cut. |
-| **Tier 4: Electrical Schematic**| ✅ Complete (spec - CAD stage) | 25.6V LiFePO4 battery (design target), 4 isolated rails, Category 0/1 dual-loop E-stop wiring on paper. No harness built. |
+| **Tier 4: Electrical Schematic**| ✅ Complete (spec - CAD stage) | 25.6V LiFePO4 battery (design target), 24V direct bus plus 3 buck rails (12V, 19V, 5.1V), Category 0/1 dual-loop E-stop wiring on paper. No harness built. |
 | **Tier 5: Tri-Tier Dojo** | 🔶 Partial (MuJoCo system; rest specs/handoffs) | MuJoCo active inference dance runs here. Overte pendant scaffold exists; Genie 4 / Cosmos are doc pointers, not local runs. |
 | **Tier 6: Stage Rehearsal** | 🔶 Partial (scripts around Boomy, not Saschirob) | Boomy drawbridge box story, Kasperl cold open, automated rehearsal runner (exit 0). No Saschirob hardware on any stage. |
 | **Tier 7: Metal & Print Assembly**| 🔄 In Progress | Cutting aluminum deck at Happylab 1020, FDM arm printing at TMW techLAB. |
