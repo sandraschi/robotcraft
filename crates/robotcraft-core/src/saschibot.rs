@@ -78,7 +78,7 @@ fn one(name: &str) -> Option<Value> {
         "base" => json!({
             "drive": "front differential (2x 200mm wheels) + 2x 80mm rear casters + front anti-tip horns",
             "footprint_cm": "68x54",
-            "wheel_stance_mm": 651,
+            "wheel_stance_mm": 665,
             "support_polygon_mm": "540x440",
             "drive_axle_offset_mm": 170,
             "ballast_kg": 24.0,
@@ -111,7 +111,7 @@ fn one(name: &str) -> Option<Value> {
             "companion_repo": "prc-shopping-mcp",
             "wave_1_bench_eur": "EUR 28-40: 1x Feetech STS3215 (12V), FE-URT-1 USB/TTL adapter, MF106ZZ bearings",
             "wave_2": "STS3215 x12, STS3095 x4 or Damiao DM-J4340, RPLiDAR A1/C1, 2x OV9281; 3-stage 700mm column, 2x 200mm encoder gearmotors",
-            "wave_3_local": "12.8V LiFePO4 + 24kg ballast, MeanWell LRS-350-12, 30A fuse, mushroom e-stop, 80mm casters, Pi 5 8GB"
+            "wave_3_local": "25.6V 20Ah LiFePO4 (DT) + steel ballast (24kg total), 40A ANL fuse, mushroom e-stop, 80mm casters, Pi 5 8GB"
         }),
         "makerspace" => json!({
             "city": "Vienna, Austria",

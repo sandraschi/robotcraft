@@ -124,9 +124,9 @@ becomes one assembly of the build (STEP hand-over planned as makercraft E4).
 ## 7. Next steps
 
 1. Done 2026-12-19: the drifts in section 3 fixed; Wave 0 base assemblies in the manifest.
-2. Open before cutting the deck: the DXF measures 680 x 651 mm, not 680 x 540 (probably the
-   wheel stance drawn in), and its holes are not checked against Option B.
-3. Open: power fuse 40 A ANL (schematic) vs 30 A MIDI (BOM "Power & Safety" line).
+2. Resolved 2026-12-19: the DXF's extra width was the ETCH_REF wheel outline (plate is 680 x 540 on
+   CUT_OUTER); holes match Option B; wheels moved to y = +-305 mm for deck-edge clearance.
+3. Resolved 2026-12-19: 40 A ANL for the DT pack; the 30 A MIDI fuse belongs to the 12 V bench PSU.
 4. Add the mast, arms and head assemblies; then remove the hardcoded `bom` / `makerspace`
    answers from `saschibot.rs`.
 5. makercraft: propose the missing fields of section 5.3 as a format change there, and the

@@ -40,7 +40,7 @@ note = "MCU + drivers + encoder inputs + E-stop sense line. Exit test in PLAN_HA
 name = "base firmware"
 qty = 1
 process = "flash"
-note = "Not written. Which repo owns the base motors (and this firmware) is an open decision."
+note = "Not written. Lives in robotcraft, which owns the base motors (decided 2026-12-19)."
 
 [[part]]
 name = "YDLIDAR puck"

@@ -1,11 +1,11 @@
 title = "Drive"
-summary = "Two front drive wheels, 24 V geared motors with encoders, run direct off the 24 V bus (decided 2026-12-19). 651 mm outer stance."
+summary = "Two front drive wheels, 24 V geared motors with encoders, run direct off the 24 V bus (decided 2026-12-19). 665 mm outer stance."
 
 [[part]]
 name = "200 x 55 mm rubber drive wheel + 24 V planetary gearmotor with encoder"
 qty = 2
 process = "buy"
-note = "Taobao AGV/AMR chassis shops via proxy, China-Europe rail DDP, 22-30 days: order first. BOM price CNY 130-190 per side was for 12 V; re-check for 24 V. Mount at y = +-298 mm."
+note = "Taobao AGV/AMR chassis shops via proxy, China-Europe rail DDP, 22-30 days: order first. BOM price CNY 130-190 per side was for 12 V; re-check for 24 V. Mount at y = +-305 mm (7.5 mm clear of the deck edge)."
 
 [[part]]
 name = "motor mounting bracket"

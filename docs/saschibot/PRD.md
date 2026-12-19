@@ -52,7 +52,7 @@ Saschirob eliminates the need for expensive exotic machining by taking full adva
 | **Bimanual Arms** | 2x 6-DOF manipulators (SO-101 geometry) | Standard open kinematic chain, low-cost replaceable 3D-printed links. |
 | **End Effectors** | Robonine 84 mm parallel jaw grippers | High-friction compliant pads capable of grasping standard domestic objects up to 1.5 kg. |
 | **Actuators** | 14x Feetech STS serial servos (1 Mbps) | Closed-loop magnetic encoders, onboard current & temperature sensing, daisy-chainable. |
-| **Base Drive** | Differential drive (200 mm wheels) + 4 casters (Option A show config; Option B: 2 rear casters + front ski horns) | 651 mm wheel stance with 590x470 mm caster polygon ensures tip-over stability under full forward arm extension. |
+| **Base Drive** | Differential drive (200 mm wheels) + 4 casters (Option A show config; Option B: 2 rear casters + front ski horns) | 665 mm wheel stance with 590x470 mm caster polygon ensures tip-over stability under full forward arm extension. |
 | **Power Supply** | 25.6V 20Ah LiFePO4 battery (512 Wh) - design target; 12.8V local ballast variant per BOM | Inherently safe chemistry, 40A main fuse, 24V direct bus plus 3 buck rails (12V servo buses, 19V host compute, 5.1V logic). |
 | **Safety E-Stop** | Dual-loop Category 0 + Category 1 (hardware target <15 ms per electrical spec; power-off brake 30 ms) | Hardware relay physically cuts actuator power; software optocoupler triggers zero-torque halt. |
 

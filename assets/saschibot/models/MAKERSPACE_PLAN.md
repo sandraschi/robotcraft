@@ -1,7 +1,7 @@
 # Vienna Makerspace Plan: Where `saschirob` Gets Built
 
 **Status:** P3 Practical Build Plan (2026-10-26).
-**Skeleton & Geometry:** `models/generate_models.py` + `freecad/saschirob_skeleton.FCStd` (`680 x 540 mm` Option B front-drive anti-tip base, `651 mm` wheel stance with `200 mm` front outboard drive wheels, dual `80 mm` rear corner casters, low-profile front anti-tip ski horns, `280 x 280 x 40 mm` column pedestal flange, 3-stage `700 mm` telescopic column, `510 mm` shoulder span, `130 x 210 x 150 mm` landscape head shell).
+**Skeleton & Geometry:** `models/generate_models.py` + `freecad/saschirob_skeleton.FCStd` (`680 x 540 mm` Option B front-drive anti-tip base, `665 mm` wheel stance with `200 mm` front outboard drive wheels, dual `80 mm` rear corner casters, low-profile front anti-tip ski horns, `280 x 280 x 40 mm` column pedestal flange, 3-stage `700 mm` telescopic column, `510 mm` shoulder span, `130 x 210 x 150 mm` landscape head shell).
 **Grounding:** `robotics-mcp/docs/project/VIENNA_TECHNICAL_MUSEUM_MAKERSPACE.md` (TMW techLAB) + `norirobotics-mcp/docs/DIY_A3_EQUIVALENT.md` (engineering math).
 
 ---
@@ -56,7 +56,7 @@ Relying on **TMW techLAB** alone hits three practical bottlenecks once the chass
 2. **Bring:**
    - `680 x 540 mm` base deck DXF/STEP with pre-laid bolt patterns for:
      - Center column pedestal (`280 x 280 mm`, centered at `x = 0, y = 0`),
-     - Outboard `200 mm` drive wheel motor brackets (`x = 0, y = +-245 mm` inner mount, wheel center `y = +-298 mm`),
+     - Outboard `200 mm` drive wheel motor brackets (`x = 0, y = +-245 mm` inner mount, wheel center `y = +-305 mm`),
      - 4 corner `80 mm` swivel caster top-plates (`x = +345 mm` front, `x = -245 mm` rear, `y = +-235 mm` -> `590 x 470 mm` support polygon),
      - Low-CoG battery/ballast tray (`320 x 280 mm` belly bay).
 3. **Verify Before Cutting:** Dry-fit paper/cardboard template (`1:1` laser score on kraft paper) against the physical 3-stage lift column baseplate and drive motor brackets before routing aluminum/birch multiplex.

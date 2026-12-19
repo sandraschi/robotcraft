@@ -20,10 +20,10 @@ in parallel or after; the column, arms and head come later (drill only the
 
 **Decide in writing before ordering** (recommended default in bold):
 
-- [ ] Caster option: A (4 corner casters) or **B (front drive, 2 rear casters + printed horns)**. Deck hole pattern differs.
-- [ ] Battery: **DT (25.6V 20Ah, what the boardcraft PDU is designed for)** or LV (12.8V). The 12.8V pack in the BOM's `EUR 180` deck line is LV; DT costs extra.
+- [x] Caster option: **B (front drive, 2 rear casters + printed horns)** (decided 2026-12-19; the deck DXF is already drawn for B).
+- [x] Battery: **DT (25.6V 20Ah, what the boardcraft PDU is designed for)** (decided 2026-12-19), 40A ANL main fuse. The 12.8V pack in the BOM's `EUR 180` deck line is LV; DT costs extra.
 - [x] Wheel motors: **24V** geared with encoders, direct off the 24V bus (decided 2026-12-19; BOM updated).
-- [ ] Software owner of the base: firmware on the MCU plus one MCP server that owns the wheels (robotcraft rule: actuators belong to the server that owns the robot; `rust-saschirob-mcp` is archived). Name the repo.
+- [x] Software owner of the base: **robotcraft** (decided 2026-12-19). A base driver plus the MCU firmware live in robotcraft, as with the YDLIDAR it already drives; a deliberate exception to the rule that actuators belong to a peer server.
 
 **Controller: off the shelf, no custom PCB yet.** The wired prototype becomes the spec for the boardcraft PDU later.
 
@@ -37,7 +37,7 @@ in parallel or after; the column, arms and head come later (drill only the
 
 - [ ] Order the 2x 200 mm wheels + 24V gearmotors first (Taobao by rail, 22-30 days). Bench with one local/AliExpress 24V gearmotor while they ship.
 - [ ] Bench (~2 weekends): battery -> 40A fuse -> main switch -> E-stop -> relay -> motor driver -> one motor clamped to the table. **Exit:** a USB command spins the wheel at a set speed, encoder counts are right, E-stop and the 200 ms watchdog both stop it.
-- [ ] Deck rev 1 in **multiplex plywood**, not aluminium (cheap to re-drill; the first hole pattern will be wrong): `680 x 540 mm`, wheels at `y = +-298 mm`, Option B casters at `x = -245, y = +-220 mm`. Happylab CNC/laser. Aluminium at rev 2.
+- [ ] Deck rev 1 in **multiplex plywood**, not aluminium (cheap to re-drill; the first hole pattern will be wrong): `680 x 540 mm`, wheels at `y = +-305 mm` (moved from 298: 0.5 mm deck-edge clearance), Option B casters at `x = -245, y = +-220 mm`. Happylab CNC/laser. Aluminium at rev 2.
 - [ ] Rolling: both motors + casters + ballast in the rear bay, teleop from the laptop. Odometry from the encoders, check drift on a measured straight line and a 360 deg turn.
 - [ ] Sensing: YDLIDAR puck on the deck (robotcraft already drives it: `lidar_status` / `lidar_scan`, see `docs/HARDWARE_ONBOARDING.md`).
 - [ ] **Exit:** base drives under teleop with working E-stop, odometry measured, live LiDAR scan from the moving base.
@@ -62,7 +62,7 @@ in parallel or after; the column, arms and head come later (drill only the
 - [ ] Happylab 1020: cut the `680 x 540 mm` anti-tip deck, machine the `280 x 280 mm` column pedestal, print the head shell.
 - [ ] TMW techLAB 1140: batch-print both SO-101 arm shell sets, laser-cut the visor bezel.
 - [ ] Local pickup (Conrad/Reichelt/NKON/Schraubenking): LV battery, fuse/E-stop/PSU hardware, casters per chosen option (A: 4x corner; B: 2x + printed horns).
-- [ ] **Decide Option A vs B in writing before cutting metal** - deck hole pattern differs.
+- [x] **Decide Option A vs B in writing before cutting metal** - Option B, decided 2026-12-19 (Wave 0).
 - [ ] **Exit:** rolling chassis with column + arms mounted, DT or LV pack wired through the E-stop loop.
 
 ## Makerspace activity log

@@ -19,7 +19,7 @@ dims, re-run, commit. Never hand-fix an output.
 
 `generate_models.py::D` and `freecad/skeleton.py::D` carry the same numbers
 (meters vs mm). If they disagree, the generator wins and the macro gets
-re-stamped. Key figures: `68×54 cm` forward-biased anti-tip base (`+50 mm` offset, `651 mm` outer wheel stance with `200 mm` wheels + 4× `80 mm` casters on a `590×470 mm` support polygon), `0.70 m` lift (`0.5x` middle stage), `0.55 m` arms, `84 mm` gripper stroke, `130×210×150 mm` landscape head, dock pad at `x=-0.85`.
+re-stamped. Key figures: `68×54 cm` forward-biased anti-tip base (`+50 mm` offset, `665 mm` outer wheel stance with `200 mm` wheels + 4× `80 mm` casters on a `590×470 mm` support polygon), `0.70 m` lift (`0.5x` middle stage), `0.55 m` arms, `84 mm` gripper stroke, `130×210×150 mm` landscape head, dock pad at `x=-0.85`.
 
 ## Sim matrix
 

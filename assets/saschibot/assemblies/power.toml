@@ -5,13 +5,13 @@ summary = "Battery -> main fuse -> main switch -> E-stop -> safety relay -> 24 V
 name = "LiFePO4 battery 25.6 V 20 Ah with BMS (DT design pack)"
 qty = 1
 process = "buy"
-note = "DT is the recommended default; the DT/LV decision is still open. LV = 12.8 V 50-100 Ah local ballast pack (NKON.nl). Buy in the EU, never ship from China."
+note = "DT decided 2026-12-19. (LV = 12.8 V 50-100 Ah local ballast pack, not used.) Buy in the EU, never ship from China."
 
 [[part]]
 name = "40 A ANL main fuse with holder"
 qty = 1
 process = "buy"
-note = "Per the schematic. BOM_SOURCING.md 'Power & Safety' says 30 A MIDI fuse: unresolved, check before buying."
+note = "Per the schematic, matched to the DT pack's 40 A BMS. The 30 A MIDI fuse in BOM_SOURCING.md belongs to the 12 V bench PSU, not the robot."
 
 [[part]]
 name = "main power switch, SPST 60 A"
