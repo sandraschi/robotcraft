@@ -256,11 +256,11 @@ def build_2d_sheets() -> List[Dict[str, object]]:
         s1.add_bolt_rect(-295.0, cy, 60.0, 45.0, 6.5, tag="M6_caster", etch_box=(82.0, 66.0))
         s1.add_label(-295.0, cy + (42.0 if cy > 0 else -46.0), ctag)
 
-    # 2x Front-Drive Outboard 200mm Wheels (at x=+170 deck frame = +220 col frame, y=+-232mm inner bracket, wheel at y=+-298mm)
-    for sy, wtag in ((1.0, "WHEEL_FL (y=+298mm)"), (-1.0, "WHEEL_FR (y=-298mm)")):
+    # 2x Front-Drive Outboard 200mm Wheels (at x=+170 deck frame = +220 col frame, y=+-232mm inner bracket, wheel at y=+-305mm, 7.5 mm clear of the 540 mm deck edge; moved from 298 on 2026-12-19)
+    for sy, wtag in ((1.0, "WHEEL_FL (y=+305mm)"), (-1.0, "WHEEL_FR (y=-305mm)")):
         s1.add_bolt_rect(170.0, sy * 232.0, 90.0, 36.0, 6.5, tag="M6_drive_motor", etch_box=(120.0, 52.0))
         # Outboard tire reference envelope
-        s1.add_rounded_rect(170.0, sy * 298.0, 200.0, 55.0, r=8.0, layer="ETCH_REF")
+        s1.add_rounded_rect(170.0, sy * 305.0, 200.0, 55.0, r=8.0, layer="ETCH_REF")
         s1.add_label(170.0, sy * 192.0, wtag)
 
     # 2x Front Anti-Tip Horn Mounts (x=+295 in deck frame = +345 col frame, y=+-220)

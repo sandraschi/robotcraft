@@ -9,7 +9,7 @@ source = "fabrication/dxf_svg/01_base_deck_680x540mm.dxf"
 material = "multiplex plywood (rev 1); 6061-T6 aluminium at rev 2"
 size = "680 x 540 mm"
 place = "Happylab Wien (CNC router)"
-note = "The DXF's 42 holes are not yet checked against Option B: wheels at y = +-298 mm, casters at x = -245, y = +-220 mm, column pedestal 280 x 280 mm. The DXF's extents are 680 x 651 mm, not 680 x 540 (makercraft geometry_ready, 2026-12-19): probably the 651 mm wheel stance drawn in. Check which layers get cut before sending it to the machine."
+note = "Option B (decided 2026-12-19). Cut only layers CUT_OUTER and CUT_HOLES: the plate is 680 x 540 mm. The drawing's 680 x 665 mm extents come from layer ETCH_REF, whose wheel outlines sit outside the plate (wheels at y = +-305 mm, 7.5 mm clear of the deck edge; moved from 298 on 2026-12-19). Hole pattern checked: 2 rear casters (M6) at x = -245, y = +-220 mm robot frame, 2 front horns (M5), 2 motor brackets (M6, 90 x 36 mm at y = +-232 mm, unverified until the motor arrives), column pedestal 8x M8 on 240 x 240 mm + 60 mm loom hole, front LiDAR, rear dock contacts."
 
 [[part]]
 name = "80 mm polyurethane swivel caster, heavy duty"

@@ -10,9 +10,9 @@
   <rect x="-336.000" y="-253.000" width="82.000" height="66.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="-336.000" y="187.000" width="82.000" height="66.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="110.000" y="-258.000" width="120.000" height="52.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
-  <rect x="70.000" y="-325.500" width="200.000" height="55.000" rx="8.000" ry="8.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="70.000" y="-332.500" width="200.000" height="55.000" rx="8.000" ry="8.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="110.000" y="206.000" width="120.000" height="52.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
-  <rect x="70.000" y="270.500" width="200.000" height="55.000" rx="8.000" ry="8.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
+  <rect x="70.000" y="277.500" width="200.000" height="55.000" rx="8.000" ry="8.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="265.000" y="-240.000" width="60.000" height="40.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="265.000" y="200.000" width="60.000" height="40.000" rx="2.000" ry="2.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
   <rect x="-235.000" y="-130.000" width="210.000" height="260.000" rx="4.000" ry="4.000" fill="none" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="3,2"/>
@@ -69,8 +69,8 @@
   <text x="-50.00" y="152.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">COLUMN PEDESTAL 280x280 (8x M8, x=-50mm)</text>
   <text x="-295.00" y="-262.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">CASTER_RL (-245,+220)</text>
   <text x="-295.00" y="266.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">CASTER_RR (-245,-220)</text>
-  <text x="170.00" y="-192.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">WHEEL_FL (y=+298mm)</text>
-  <text x="170.00" y="192.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">WHEEL_FR (y=-298mm)</text>
+  <text x="170.00" y="-192.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">WHEEL_FL (y=+305mm)</text>
+  <text x="170.00" y="192.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">WHEEL_FR (y=-305mm)</text>
   <text x="295.00" y="-252.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">ANTI_TIP_HORN_FL (+345,+220)</text>
   <text x="295.00" y="256.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">ANTI_TIP_HORN_FR (+345,-220)</text>
   <text x="-130.00" y="-0.00" fill="#34d399" font-family="monospace" font-size="5.0" text-anchor="middle">24kg LiFePO4 / BALLAST BAY (REAR COUNTERWEIGHT)</text>
