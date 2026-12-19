@@ -1,0 +1,109 @@
+# NOTE - Hardware as code: what Saschirob can take from piaf-plm
+
+**Date:** 2026-12-19. **Status:** proposal, nothing built. **Owner:** Sandra.
+**Decision needed:** adopt the data model (section 5) or not. Until then the markdown
+BOM in [`BOM_SOURCING.md`](../../assets/saschibot/models/BOM_SOURCING.md) stays canonical.
+
+## 1. Source
+
+- Blog: "Piaf in Shenzhen", livingmechanisms.com/blog/piaf-in-shenzhen/ (read 2026-12-19).
+  A software developer with no PCB or CAD experience built an ESP32 e-ink air quality
+  monitor in 15 days in Shenzhen, AI-driven end to end: 5 assembled JLCPCB boards for
+  EUR 385 (incl. EUR 125 rush), CNC aluminium case, Kickstarter next.
+- Tool: [github.com/thibaultmthh/piaf-plm](https://github.com/thibaultmthh/piaf-plm).
+  Node 24 / TypeScript, Apache-2.0 for the tool. The Piaf example data (KiCad, FreeCAD,
+  STEP) is all-rights-reserved, local evaluation only: do not copy it.
+
+## 2. The problem he hit
+
+Mid-project, his AI conversations drifted apart: schematic and layout disagreed, and the
+part in the design was not the part he had bought. His fix was to move the product into a
+set of linked files in Git that every agent reads from, instead of each chat holding its
+own copy of the truth.
+
+The project also shipped a board with a ribbon-cable connector of the wrong contact side
+(top vs bottom), despite many AI review subagents. Fixed by hand rework for USD 23. The
+lesson for us: AI review does not catch mechanical/orientation facts that live only in a
+datasheet drawing. Those need an explicit check or a human look.
+
+## 3. Saschirob already has this problem
+
+Saschirob facts are spread over prose in two repos with no link between them:
+`BOM_SOURCING.md`, `KIT.md`, `PRD.md`, `VARIATIONS.md`, `PLAN_HARDWARE_BUILD.md`,
+`ELECTRICAL_POWER_SCHEMATIC.md`, `MAST_TRANSMISSION_SPEC.md`, `saschirob.urdf`, and the
+KiCad PDU in [boardcraft/electronics/saschirob-pdu](https://github.com/sandraschi/boardcraft/tree/master/electronics/saschirob-pdu).
+Checked 2026-12-19, two real disagreements (not option tags):
+
+| Fact | Where | Says | Elsewhere |
+|---|---|---|---|
+| Damiao Exceed shoulder joint | `KIT.md:35` | `DM-J4304` | `DM-J4340` in BOM_SOURCING, VARIATIONS, PLAN_HARDWARE_BUILD. Typo, but it is exactly the "designed part != bought part" failure. |
+| Power rails | `PRD.md:56` | 24V, 12V, **7.4V**, 5V | `ELECTRICAL_POWER_SCHEMATIC.md` and the boardcraft PDU: 24V, 12V, **19V**, **5.1V** |
+
+The battery (25.6V design pack vs 12.8V local ballast), casters (Option A vs B) and lift
+height (1.85 m target vs 1.40 m sim-validated) also differ between documents, but on
+purpose: [DECISION_CRAFT_FAMILY.md](DECISION_CRAFT_FAMILY.md) section 1.3 tagged them as
+design options. In prose, every reader has to rediscover that. In a data model they would be
+named variants.
+
+Zero BOM parts are bought yet, so this is the cheapest moment to fix the structure.
+
+## 4. What piaf-plm does (the parts worth copying)
+
+- `parts/<id>/part.json` - one folder per part, mesh referenced relative to the folder.
+- `assemblies/<id>/assembly.json` - assemblies reference part IDs. A change that alters an
+  existing hardware revision gets a **new part ID**, never an in-place edit.
+- `decisions/` - design decisions as markdown, next to the data.
+- `orders.json` - procurement: what was bought, from whom, volume quotes.
+- **Requirements as checks.** Example in his repo: the motherboard part checks resistor R1
+  against the panel board's BOM. A failing check fails `verify`.
+- CLI: `bom --qty N` (volume costing), `impact <part>` (what depends on this part),
+  `wiring`, `collisions --tol`, `verify`. Plus a local 3D viewer.
+
+## 5. Proposal for Saschirob (not built)
+
+Copy the **data model**, not the code (Node/TS vs our Rust; the example data is not ours).
+
+1. **Where:** `assets/saschibot/plm/` in robotcraft, next to the URDF and models it must
+   agree with. boardcraft keeps the KiCad files; parts reference them by path.
+2. **Parts:** one `part.toml` (or JSON, matching piaf-plm's schema) per part: id,
+   manufacturer part number, key specs (torque, voltage, current, mass, dims), channel,
+   unit price with date and source, variant tags (`DT`/`LV` battery, `A`/`B` casters).
+3. **Assemblies:** arm L/R, mast, base, head, power, with variant selection.
+4. **Checks, first candidates** (each one a fact that today only lives in prose):
+   - shoulder servo stall torque >= static load at 0.55 m reach with 1.5 kg payload
+     (BOM says 8.1 N-m needed vs STS3095 9.3 N-m);
+   - PDU rail list == rails required by the parts on it (would have caught the 7.4V line);
+   - sum of servo peak current per bus <= rail and fuse rating;
+   - part masses in assemblies == URDF link masses within a tolerance;
+   - every MPN in an order exists as a part (would have caught `DM-J4304`);
+   - VBAT sense divider: boardcraft already does this one (2.327 V at 25.6 V, accepted
+     2.25 to 2.40 V). That is our existing proof that the pattern works.
+5. **Generated, not hand-edited:** the BOM table in `BOM_SOURCING.md`, the kit list in
+   `KIT.md` and the PRD BOM summary become build outputs. Prose docs keep the reasoning
+   and link to part IDs.
+6. **`bom --qty N`** gives the kit costing in `KIT.md` real numbers instead of estimates.
+7. **Orders:** `orders.json` holds what was actually bought (MPN, channel, price, date,
+   QC photo path). Keep supplier contact data out of Git or redacted.
+
+### Not in scope
+
+- Running piaf-plm itself or its viewer (Node; MuJoCo and Godot already cover 3D).
+- His "AI negotiates on Taobao" step. `prc-shopping-mcp` covers search; buying stays
+  with Sandra.
+- Collision checking: MuJoCo already does this better for a robot with moving joints.
+
+## 6. Other bits from the post
+
+- **AI-written autorouter for one specific board** instead of tuning a generic one. A
+  possible boardcraft experiment once the PDU has more than one sheet filled.
+- **Mushenzhen** (mushenzhen.xyz): a month-long hardware event in Shenzhen. Only relevant
+  if the BOM ever goes the custom-PCBA route.
+- His numbers for reference: e-ink panel ~USD 20, air quality sensor USD 55, 5 assembled
+  boards EUR 385. Not comparable to a servo-heavy BOM.
+
+## 7. Next steps (if adopted)
+
+1. Fix the two drifts in section 3 now (independent of this proposal).
+2. Spike: model the power assembly (battery variants, PDU, buck rails, servo buses) as
+   parts + 3 checks. One assembly, measure whether it pays off before converting the rest.
+3. If it does: arms, mast, base, head; then generate the BOM tables.
