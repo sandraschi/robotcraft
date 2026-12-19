@@ -217,7 +217,7 @@
   <joint name="wheel_L_spin" type="continuous">
     <parent link="base_link"/>
     <child link="wheel_L"/>
-    <origin xyz="0.2200 0.2980 0.1000"/>
+    <origin xyz="0.2200 0.3050 0.1000"/>
     <axis xyz="0 1 0"/>
   </joint>
   <link name="wheel_R">
@@ -256,7 +256,7 @@
   <joint name="wheel_R_spin" type="continuous">
     <parent link="base_link"/>
     <child link="wheel_R"/>
-    <origin xyz="0.2200 -0.2980 0.1000"/>
+    <origin xyz="0.2200 -0.3050 0.1000"/>
     <axis xyz="0 1 0"/>
   </joint>
   <link name="caster_0">

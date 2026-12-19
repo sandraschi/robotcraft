@@ -45,10 +45,10 @@
       <geom type="box" size="0.0120 0.2400 0.0170" pos="-0.3000 0 0.0950" material="metal" contype="0" conaffinity="0" mass="0.15"/>
       <geom type="cylinder" size="0.0460 0.0090" pos="0.3150 0 0.1950" material="chassis" contype="0" conaffinity="0" mass="0.08"/>
       <geom type="cylinder" size="0.0380 0.0240" pos="0.3150 0 0.2170" material="screen" contype="0" conaffinity="0" mass="0.22"/>
-      <geom type="cylinder" size="0.1000 0.0275" pos="0.2200 0.2980 0.1000" quat="0.7071 0.7071 0 0" material="rubber" mass="1.0"/>
-      <geom type="cylinder" size="0.0580 0.0305" pos="0.2200 0.2980 0.1000" quat="0.7071 0.7071 0 0" material="metal" contype="0" conaffinity="0" mass="0.4"/>
-      <geom type="cylinder" size="0.1000 0.0275" pos="0.2200 -0.2980 0.1000" quat="0.7071 0.7071 0 0" material="rubber" mass="1.0"/>
-      <geom type="cylinder" size="0.0580 0.0305" pos="0.2200 -0.2980 0.1000" quat="0.7071 0.7071 0 0" material="metal" contype="0" conaffinity="0" mass="0.4"/>
+      <geom type="cylinder" size="0.1000 0.0275" pos="0.2200 0.3050 0.1000" quat="0.7071 0.7071 0 0" material="rubber" mass="1.0"/>
+      <geom type="cylinder" size="0.0580 0.0305" pos="0.2200 0.3050 0.1000" quat="0.7071 0.7071 0 0" material="metal" contype="0" conaffinity="0" mass="0.4"/>
+      <geom type="cylinder" size="0.1000 0.0275" pos="0.2200 -0.3050 0.1000" quat="0.7071 0.7071 0 0" material="rubber" mass="1.0"/>
+      <geom type="cylinder" size="0.0580 0.0305" pos="0.2200 -0.3050 0.1000" quat="0.7071 0.7071 0 0" material="metal" contype="0" conaffinity="0" mass="0.4"/>
       <geom type="cylinder" size="0.0300 0.0250" pos="0.3550 0.2200 0.0640" material="metal" contype="0" conaffinity="0" mass="0.12"/>
       <geom type="sphere" size="0.0400" pos="0.355 0.22 0.0400" material="rubber" mass="0.25"/>
       <geom type="cylinder" size="0.0300 0.0250" pos="0.3550 -0.2200 0.0640" material="metal" contype="0" conaffinity="0" mass="0.12"/>

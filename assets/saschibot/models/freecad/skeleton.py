@@ -17,7 +17,7 @@ import Part  # noqa: F401  (Part workbench registers document object types)
 MM = 1000.0
 D = {
     "base_lx": 0.68, "base_ly": 0.54, "base_lz": 0.10, "base_cz": 0.105, "base_bx": 0.05,
-    "wheel_r": 0.100, "wheel_w": 0.055, "wheel_y": 0.298, "wheel_x": 0.05,
+    "wheel_r": 0.100, "wheel_w": 0.055, "wheel_y": 0.305, "wheel_x": 0.05,
     "caster_r": 0.040, "caster_xf": 0.345, "caster_xr": -0.245, "caster_y": 0.235,
     "col1_s": 0.16, "col1_h": 0.56, "col1_base": 0.16,
     "col2_s": 0.125, "col2_h": 0.56, "col2_base": 0.28,

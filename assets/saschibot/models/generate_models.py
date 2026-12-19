@@ -2,7 +2,7 @@
 """saschirob v0 skeleton generator: ONE dims dict -> URDF + MJCF (never hand-edit outputs).
 
 Usage:  python generate_models.py
-Writes: ../saschirob.urdf, ../../simulation/mujoco/saschirob.xml
+Writes: ../saschirob.urdf, ../../../simulation/saschibot/mujoco/saschirob{,_exceed}.xml
 v0 honesty: primitive geoms only (boxes/cylinders/spheres), static base weld,
 no ros2_control, no meshes. Matches DIY_A3_EQUIVALENT.md dims; detailed shells
 and live-verified inertias are Tier 2b bench work.
@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # ---------------------------------------------------------------- single source
 D = {
     "base": {"lx": 0.68, "ly": 0.54, "lz": 0.10, "cz": 0.105, "bx": 0.05},
-    "wheel": {"r": 0.100, "w": 0.055, "y": 0.298, "x": 0.22},
+    "wheel": {"r": 0.100, "w": 0.055, "y": 0.305, "x": 0.22},
     "caster": {"r": 0.040, "x_front": 0.355, "x_rear": -0.245, "y": 0.220},
     "col1": {"s": 0.16, "h": 0.56, "base": 0.16},       # fixed stage (nested telescoping overlap)
     "col2": {"s": 0.125, "h": 0.56, "base0": 0.28, "travel": 0.35},  # 0.5x mimic
@@ -513,12 +513,12 @@ def main():
     ex = VARIANTS[variant]
     urdf = build_urdf()
     mjcf = build_mjcf(variant)
-    with open(os.path.join(HERE, "saschirob.urdf"), "w", encoding="utf-8") as f:
+    with open(os.path.join(HERE, "saschirob.urdf"), "w", encoding="utf-8", newline="\n") as f:
         f.write(urdf)
-    mjdir = os.path.join(HERE, "..", "simulation", "mujoco")
+    mjdir = os.path.join(HERE, "..", "..", "..", "simulation", "saschibot", "mujoco")
     os.makedirs(mjdir, exist_ok=True)
     name = f"saschirob{ex['suffix']}.xml"
-    with open(os.path.join(mjdir, name), "w", encoding="utf-8") as f:
+    with open(os.path.join(mjdir, name), "w", encoding="utf-8", newline="\n") as f:
         f.write(mjcf)
     print(f"wrote saschirob.urdf ({len(urdf)} chars)")
     print(f"wrote simulation/mujoco/{name} ({len(mjcf)} chars, variant={variant})")
