@@ -39,7 +39,7 @@ Checked 2026-12-19, two real disagreements (not option tags):
 | Damiao Exceed shoulder joint | `KIT.md:35` | `DM-J4304` | `DM-J4340` in BOM_SOURCING, VARIATIONS, PLAN_HARDWARE_BUILD. Typo, but it is exactly the "designed part != bought part" failure. |
 | Power rails | `PRD.md:56` | 24V, 12V, **7.4V**, 5V | `ELECTRICAL_POWER_SCHEMATIC.md` and the boardcraft PDU: 24V, 12V, **19V**, **5.1V** |
 
-Both fixed 2026-12-19 (KIT.md part number; PRD.md:56 and :97 rail list).
+Both fixed 2026-12-19 (KIT.md part number; PRD.md:56 and :97 rail list). A third found the same day: BOM wheel motors 12V vs schematic 24V direct; BOM set to 24V.
 
 The battery (25.6V design pack vs 12.8V local ballast), casters (Option A vs B) and lift
 height (1.85 m target vs 1.40 m sim-validated) also differ between documents, but on

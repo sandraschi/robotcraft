@@ -12,12 +12,44 @@ sim-validated); **Option B** = front-drive with 2 rear casters + printed ski hor
 
 ---
 
-## Wave 1 - Bench proof (~€40, zero risk, do first)
+## Wave 0 - Base-first track (alternative start, added 2026-12-19)
+
+Start with the rolling base and its controller instead of the arm servo. Wave 1 can run
+in parallel or after; the column, arms and head come later (drill only the
+`280 x 280 mm` column pedestal pattern now).
+
+**Decide in writing before ordering** (recommended default in bold):
+
+- [ ] Caster option: A (4 corner casters) or **B (front drive, 2 rear casters + printed horns)**. Deck hole pattern differs.
+- [ ] Battery: **DT (25.6V 20Ah, what the boardcraft PDU is designed for)** or LV (12.8V). The 12.8V pack in the BOM's `EUR 180` deck line is LV; DT costs extra.
+- [x] Wheel motors: **24V** geared with encoders, direct off the 24V bus (decided 2026-12-19; BOM updated).
+- [ ] Software owner of the base: firmware on the MCU plus one MCP server that owns the wheels (robotcraft rule: actuators belong to the server that owns the robot; `rust-saschirob-mcp` is archived). Name the repo.
+
+**Controller: off the shelf, no custom PCB yet.** The wired prototype becomes the spec for the boardcraft PDU later.
+
+- MCU dev board (ESP32-S3 or RP2040, ~EUR 10): motor PWM, quadrature encoder counting, command watchdog (motors stop if no command for ~200 ms). Not on the Pi 5: its GPIO is poor at real-time encoder counting.
+- Motor driver: 2x `BTS7960` (BOM) or one dual-channel board (e.g. Cytron MDD20A). Check motor stall current against the driver rating.
+- Raspberry Pi 5 (BOM `EUR 95`): talks to the MCU over USB serial; LiDAR and navigation.
+- Hardware E-stop cuts motor power through the safety relay, not only a software signal (24 kg ballast).
+- Mount on perfboard or DIN rail.
+
+**Steps:**
+
+- [ ] Order the 2x 200 mm wheels + 24V gearmotors first (Taobao by rail, 22-30 days). Bench with one local/AliExpress 24V gearmotor while they ship.
+- [ ] Bench (~2 weekends): battery -> 40A fuse -> main switch -> E-stop -> relay -> motor driver -> one motor clamped to the table. **Exit:** a USB command spins the wheel at a set speed, encoder counts are right, E-stop and the 200 ms watchdog both stop it.
+- [ ] Deck rev 1 in **multiplex plywood**, not aluminium (cheap to re-drill; the first hole pattern will be wrong): `680 x 540 mm`, wheels at `y = +-298 mm`, Option B casters at `x = -245, y = +-220 mm`. Happylab CNC/laser. Aluminium at rev 2.
+- [ ] Rolling: both motors + casters + ballast in the rear bay, teleop from the laptop. Odometry from the encoders, check drift on a measured straight line and a 360 deg turn.
+- [ ] Sensing: YDLIDAR puck on the deck (robotcraft already drives it: `lidar_status` / `lidar_scan`, see `docs/HARDWARE_ONBOARDING.md`).
+- [ ] **Exit:** base drives under teleop with working E-stop, odometry measured, live LiDAR scan from the moving base.
+
+**Cost (BOM figures):** wheels + motors `EUR 48`, casters `EUR 14`, deck + ballast `EUR 180`, power + safety `EUR 65`, Pi 5 `EUR 95`, MCU + driver ~`EUR 20-60`: **~EUR 420-460** plus the DT pack if chosen.
+
+## Wave 1 - Bench proof (~€40, zero risk, do first on the servo track)
 
 - [ ] Order `1x Feetech STS3215 (12V)` + `1x FE-URT-1` USB adapter (AliExpress Choice / WowRobo) + `MF106ZZ` bearings.
 - [ ] Book TMW techLAB orientation slot; print 1x Robonine parallel-jaw gripper (~170 g).
 - [ ] Prove live serial: `servo_ping`, `servo_read`, `servo_write`, `servo_protect` against the real servo (not Demo oracle).
-- [ ] **Exit:** one real servo moving from `rust-saschirob-mcp` commands. Nothing else is ordered before this passes.
+- [ ] **Exit:** one real servo moving from `rust-saschirob-mcp` commands. No more servos or arm parts are ordered before this passes (Wave 0 base parts are exempt).
 
 ## Wave 2 - Long-lead PRC (starts the 25-day clock)
 
