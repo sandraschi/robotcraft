@@ -1,8 +1,13 @@
 # NOTE - Hardware as code: what Saschirob can take from piaf-plm
 
-**Date:** 2026-12-19. **Status:** proposal, nothing built. **Owner:** Sandra.
-**Decision needed:** adopt the data model (section 5) or not. Until then the markdown
-BOM in [`BOM_SOURCING.md`](../../assets/saschibot/models/BOM_SOURCING.md) stays canonical.
+**Date:** 2026-12-19. **Status:** proposal; first slice started. **Owner:** Sandra.
+**Corrected the same day:** the first version proposed a separate piaf-style format under
+`assets/saschibot/plm/`. That would have competed with the fleet plan: MakerCraft already
+owns a build-manifest format, and its roadmap (makercraft `docs/ANALYSIS_AND_ROADMAP_40K.md`
+section 12.3) names Saschibot as its second build, kept in robotcraft. Section 5 now uses
+that format. The build manifest is started at [`assets/saschibot/`](../../assets/saschibot/build.toml)
+(Wave 0 base assemblies only). Until it covers the whole robot, the markdown BOM in
+[`BOM_SOURCING.md`](../../assets/saschibot/models/BOM_SOURCING.md) stays canonical.
 
 ## 1. Source
 
@@ -61,17 +66,29 @@ Zero BOM parts are bought yet, so this is the cheapest moment to fix the structu
 - CLI: `bom --qty N` (volume costing), `impact <part>` (what depends on this part),
   `wiring`, `collisions --tol`, `verify`. Plus a local 3D viewer.
 
-## 5. Proposal for Saschirob (not built)
+## 5. Proposal for Saschirob: MakerCraft build manifest, extended with piaf-plm's ideas
 
-Copy the **data model**, not the code (Node/TS vs our Rust; the example data is not ours).
+Use MakerCraft's build-pack format (makercraft `docs/PACKS.md`, "Build packs"), not
+piaf-plm's code or schema. Ownership per the makercraft roadmap: **makercraft** owns the
+format, the gates and fabrication; **robotcraft** holds the Saschibot manifest and keeps
+embodiment (URDF, sim, tele-op), dropping the hardcoded `bom` / `makerspace` answers in
+`crates/robotcraft-core/src/saschibot.rs` in favour of the manifest; **boardcraft**'s PDU
+becomes one assembly of the build (STEP hand-over planned as makercraft E4).
 
-1. **Where:** `assets/saschibot/plm/` in robotcraft, next to the URDF and models it must
-   agree with. boardcraft keeps the KiCad files; parts reference them by path.
-2. **Parts:** one `part.toml` (or JSON, matching piaf-plm's schema) per part: id,
-   manufacturer part number, key specs (torque, voltage, current, mass, dims), channel,
-   unit price with date and source, variant tags (`DT`/`LV` battery, `A`/`B` casters).
-3. **Assemblies:** arm L/R, mast, base, head, power, with variant selection.
-4. **Checks, first candidates** (each one a fact that today only lives in prose):
+1. **Where (done, first slice):** `assets/saschibot/` is the build folder (id `saschibot`):
+   `pack.toml`, `build.toml`, `assemblies/{deck,drive,power,controller}.toml`, and
+   `journal/gates.jsonl`. Parts reference the existing `fabrication/` DXF and STL files in
+   place. Check with `makercraft-mcp build show saschibot --dir <robotcraft>\assets` and
+   `build gates`. The deck passed `geometry_ready` on 2026-12-19.
+2. **Already in the format:** assemblies, parts with qty, process (`print`, `mill`,
+   `laser`, `buy`, `solder`, `flash`, ...), source file, material, size, place, note,
+   optional; per-assembly gates that pass only by running a check; a journal.
+3. **Missing, and a change to makercraft's format** (its parser refuses unknown fields, so
+   robotcraft cannot add them alone): manufacturer part number, key specs (torque,
+   voltage, current, mass, dims), price with date and source, orders and volume quotes,
+   variants (`DT`/`LV` battery, `A`/`B` casters), and cross-checks. Until then these stay
+   in the part `note` and in `BOM_SOURCING.md`.
+4. **Cross-checks, first candidates** (each one a fact that today only lives in prose):
    - shoulder servo stall torque >= static load at 0.55 m reach with 1.5 kg payload
      (BOM says 8.1 N-m needed vs STS3095 9.3 N-m);
    - PDU rail list == rails required by the parts on it (would have caught the 7.4V line);
@@ -84,8 +101,9 @@ Copy the **data model**, not the code (Node/TS vs our Rust; the example data is 
    `KIT.md` and the PRD BOM summary become build outputs. Prose docs keep the reasoning
    and link to part IDs.
 6. **`bom --qty N`** gives the kit costing in `KIT.md` real numbers instead of estimates.
-7. **Orders:** `orders.json` holds what was actually bought (MPN, channel, price, date,
-   QC photo path). Keep supplier contact data out of Git or redacted.
+7. **Orders:** a record of what was actually bought (MPN, channel, price, date, QC photo
+   path), most likely in the build's `journal/`. Keep supplier contact data out of Git or
+   redacted.
 
 ### Not in scope
 
@@ -103,9 +121,40 @@ Copy the **data model**, not the code (Node/TS vs our Rust; the example data is 
 - His numbers for reference: e-ink panel ~USD 20, air quality sensor USD 55, 5 assembled
   boards EUR 385. Not comparable to a servo-heavy BOM.
 
-## 7. Next steps (if adopted)
+## 7. Next steps
 
+1. Done 2026-12-19: the drifts in section 3 fixed; Wave 0 base assemblies in the manifest.
+2. Open before cutting the deck: the DXF measures 680 x 651 mm, not 680 x 540 (probably the
+   wheel stance drawn in), and its holes are not checked against Option B.
+3. Open: power fuse 40 A ANL (schematic) vs 30 A MIDI (BOM "Power & Safety" line).
+4. Add the mast, arms and head assemblies; then remove the hardcoded `bom` / `makerspace`
+   answers from `saschibot.rs`.
+5. makercraft: propose the missing fields of section 5.3 as a format change there, and the
+   PDU STEP hand-over (E4).
+
+## Appendix - first version of the proposal (superseded 2026-12-19)
+
+Kept verbatim, per the content preservation standard. Superseded by section 5 above: the
+separate `plm/` format below is replaced by the MakerCraft build manifest.
+
+```text
+**Date:** 2026-12-19. **Status:** proposal, nothing built. **Owner:** Sandra.
+**Decision needed:** adopt the data model (section 5) or not. Until then the markdown
+BOM in [`BOM_SOURCING.md`](../../assets/saschibot/models/BOM_SOURCING.md) stays canonical.
+## 5. Proposal for Saschirob (not built)
+Copy the **data model**, not the code (Node/TS vs our Rust; the example data is not ours).
+1. **Where:** `assets/saschibot/plm/` in robotcraft, next to the URDF and models it must
+   agree with. boardcraft keeps the KiCad files; parts reference them by path.
+2. **Parts:** one `part.toml` (or JSON, matching piaf-plm's schema) per part: id,
+   manufacturer part number, key specs (torque, voltage, current, mass, dims), channel,
+   unit price with date and source, variant tags (`DT`/`LV` battery, `A`/`B` casters).
+3. **Assemblies:** arm L/R, mast, base, head, power, with variant selection.
+4. **Checks, first candidates** (each one a fact that today only lives in prose):
+7. **Orders:** `orders.json` holds what was actually bought (MPN, channel, price, date,
+   QC photo path). Keep supplier contact data out of Git or redacted.
+## 7. Next steps (if adopted)
 1. Fix the two drifts in section 3 now (independent of this proposal).
 2. Spike: model the power assembly (battery variants, PDU, buck rails, servo buses) as
    parts + 3 checks. One assembly, measure whether it pays off before converting the rest.
 3. If it does: arms, mast, base, head; then generate the BOM tables.
+```

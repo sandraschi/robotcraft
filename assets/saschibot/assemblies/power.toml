@@ -1,0 +1,46 @@
+title = "Power and safety chain"
+summary = "Battery -> main fuse -> main switch -> E-stop -> safety relay -> 24 V bus, plus the 5.1 V logic rail. Values from ELECTRICAL_POWER_SCHEMATIC.md (canonical copy in boardcraft). The E-stop cuts motor power in hardware, not only a software signal."
+
+[[part]]
+name = "LiFePO4 battery 25.6 V 20 Ah with BMS (DT design pack)"
+qty = 1
+process = "buy"
+note = "DT is the recommended default; the DT/LV decision is still open. LV = 12.8 V 50-100 Ah local ballast pack (NKON.nl). Buy in the EU, never ship from China."
+
+[[part]]
+name = "40 A ANL main fuse with holder"
+qty = 1
+process = "buy"
+note = "Per the schematic. BOM_SOURCING.md 'Power & Safety' says 30 A MIDI fuse: unresolved, check before buying."
+
+[[part]]
+name = "main power switch, SPST 60 A"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "mushroom emergency stop, NC contact"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "safety relay / contactor for the 24 V bus"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "15 A automotive blade fuse and holder (drive bus)"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "5.1 V / 5 A buck regulator (logic rail)"
+qty = 1
+process = "buy"
+note = "Feeds the Pi 5 and the MCU in Wave 0."
+
+[[part]]
+name = "power harness"
+qty = 1
+process = "solder"
+note = "Wiring per ELECTRICAL_POWER_SCHEMATIC.md. Bench test: E-stop and relay drop the 24 V bus under load."

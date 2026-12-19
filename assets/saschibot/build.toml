@@ -1,0 +1,5 @@
+# A design, not a built robot. Status changes to first-article only once the Wave 0 bench rig
+# has run and been measured, with a record in journal/.
+status = "design"
+summary = "Rolling base first: plywood deck rev 1, two 24 V geared drive wheels with encoders, 25.6 V power chain with hardware E-stop, off-the-shelf MCU + motor driver + Pi 5 controller. Mast, arms and head are later assemblies. The power board (boardcraft electronics/saschirob-pdu) replaces the wired power and controller boards once the prototype is the spec."
+assemblies = ["deck", "drive", "power", "controller"]

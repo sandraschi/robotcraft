@@ -1,0 +1,50 @@
+title = "Base controller"
+summary = "Off the shelf, no custom PCB yet: MCU for PWM, encoder counting and a ~200 ms command watchdog; motor driver; Pi 5 over USB serial. The wired prototype becomes the spec for the boardcraft power board."
+
+[[part]]
+name = "MCU dev board (ESP32-S3 or RP2040)"
+qty = 1
+process = "buy"
+note = "Not the Pi 5: its GPIO is poor at real-time quadrature counting."
+
+[[part]]
+name = "BTS7960 H-bridge motor driver"
+qty = 2
+process = "buy"
+note = "One per wheel (BOM). Alternative: one dual-channel driver such as Cytron MDD20A. Check motor stall current against the driver rating."
+
+[[part]]
+name = "Raspberry Pi 5 8 GB"
+qty = 1
+process = "buy"
+note = "Reichelt.at / RPishop. Talks to the MCU over USB serial; LiDAR and navigation."
+
+[[part]]
+name = "perfboard or DIN rail carrier, terminals, headers"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "USB data cable"
+qty = 1
+process = "buy"
+note = "A data cable, not charge-only."
+
+[[part]]
+name = "controller board"
+qty = 1
+process = "solder"
+note = "MCU + drivers + encoder inputs + E-stop sense line. Exit test in PLAN_HARDWARE_BUILD.md Wave 0: set speed, correct encoder counts, E-stop and watchdog both stop the wheel."
+
+[[part]]
+name = "base firmware"
+qty = 1
+process = "flash"
+note = "Not written. Which repo owns the base motors (and this firmware) is an open decision."
+
+[[part]]
+name = "YDLIDAR puck"
+qty = 1
+process = "buy"
+optional = true
+note = "Sensing step after the base rolls. robotcraft already drives it (lidar_status / lidar_scan, docs/HARDWARE_ONBOARDING.md)."

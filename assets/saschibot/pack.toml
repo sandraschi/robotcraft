@@ -1,0 +1,12 @@
+kind = "build"
+id = "saschibot"
+title = "Saschirob / Saschibot open bimanual home robot"
+version = "0.1.0"
+language = "en"
+description = "Build manifest for Saschirob, read by MakerCraft (build show, build gates). First slice: the rolling base and its controller (Wave 0 in docs/saschibot/PLAN_HARDWARE_BUILD.md). Mast, arms and head assemblies follow. Parts point at the existing files in fabrication/; nothing was moved to make it. Planning stage: no part has been bought or made."
+sources = [
+    "models/BOM_SOURCING.md",
+    "fabrication/README.md",
+    "../../docs/saschibot/PLAN_HARDWARE_BUILD.md",
+    "../../docs/saschibot/ELECTRICAL_POWER_SCHEMATIC.md",
+]

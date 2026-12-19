@@ -1,0 +1,48 @@
+title = "Base deck"
+summary = "680 x 540 mm anti-tip deck with casters, front horns and rear ballast bay. Option B layout (front drive, 2 rear casters + printed horns) is the recommended default; the A/B decision is still open (PLAN_HARDWARE_BUILD.md Wave 0)."
+
+[[part]]
+name = "base deck plate rev 1"
+qty = 1
+process = "mill"
+source = "fabrication/dxf_svg/01_base_deck_680x540mm.dxf"
+material = "multiplex plywood (rev 1); 6061-T6 aluminium at rev 2"
+size = "680 x 540 mm"
+place = "Happylab Wien (CNC router)"
+note = "The DXF's 42 holes are not yet checked against Option B: wheels at y = +-298 mm, casters at x = -245, y = +-220 mm, column pedestal 280 x 280 mm. The DXF's extents are 680 x 651 mm, not 680 x 540 (makercraft geometry_ready, 2026-12-19): probably the 651 mm wheel stance drawn in. Check which layers get cut before sending it to the machine."
+
+[[part]]
+name = "80 mm polyurethane swivel caster, heavy duty"
+qty = 2
+process = "buy"
+note = "Option B rear casters. Option A needs 4. Hornbach / Schraubenking."
+
+[[part]]
+name = "front_anti_tip_horn_pair"
+qty = 1
+process = "print"
+source = "fabrication/stl/07_front_anti_tip_horn_pair.stl"
+material = "PETG"
+place = "TMW techLAB"
+note = "Option B only. One file holds the pair. 15 mm ground clearance at x = +355 mm."
+
+[[part]]
+name = "wheel_arch_fender_200mm"
+qty = 2
+process = "print"
+source = "fabrication/stl/05_wheel_arch_fender_200mm.stl"
+material = "PETG"
+place = "TMW techLAB"
+optional = true
+
+[[part]]
+name = "steel ballast for rear bay"
+qty = 1
+process = "buy"
+note = "About 24 kg together with the battery, rear bay at x = -130 mm, counterweight for forward arm reach."
+
+[[part]]
+name = "metric stainless fastener kit (M5 / M6)"
+qty = 1
+process = "buy"
+note = "Schraubenking.at."
