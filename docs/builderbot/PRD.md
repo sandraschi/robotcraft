@@ -23,6 +23,10 @@ services. The research shows every European printed house builds these conventio
 robot's job is the walls (see `research/Construction printing in Austria.md`, sections on
 technical limits).
 
+Materials: all traditional building materials and methods are in scope (Sandra, 2026-12-21):
+fired and earth blocks, printed mortar, snow, and later others. Each gets a tool option in
+section 3 and a research strand before design work. `docs/ARCHETYPES.md` lists them as briefs.
+
 ## 2. What the research settled
 
 - **No law bans it.** Legally it is a machine like an excavator. Building it for your own use
@@ -51,6 +55,7 @@ technical limits).
 | Tool A: block layer | Vacuum or clamp gripper for large-format clay or calcium-silicate blocks, thin-bed adhesive applicator | Block mass up to about 25 kg per pick (gantry), heavier only with a crane-rated Z |
 | Tool B: extruder | Nozzle fed by a pump from a dry-mix silo and continuous mixer; ready-mix hopper as the alternative (as Nelcon does in Weerberg) | Second phase, after block laying works |
 | Tool C: earth block press | Hydraulic compressed-earth-block (CEB) press on site: sieved excavation soil, a few percent cement or lime, pressed into blocks that Tool A lays. The WALL-E archetype (`docs/ARCHETYPES.md`) | Option, not yet researched; see the caveats below |
+| Tool D: snow block saw | Cuts blocks from wind-packed snow for Tool A to lay as an igloo spiral; the luxe-igloo-on-Svalbard brief | Sideline option, not researched; see section 3.2 |
 | Control | ESP32-class real-time motion boards per axis group, Raspberry Pi 5 or PC host, safety PLC for E-stop chain | Shares the controller split with the robocar (`docs/robocar/PRD.md`) |
 | Safety | Category 0/1 E-stop, hold-to-run pendant, certified laser scanner for the working area, geofence on the plot boundary | Bought certified parts only |
 
@@ -81,6 +86,28 @@ Unknown, none of it researched yet (the reports in `research/` do not cover eart
 Next step for Tool C: a research strand on earth building in Austria (standards, permits,
 builders such as rammed-earth firms, press vendors) before any design work.
 
+### 3.2 Tool D, the snow block saw: the luxe igloo
+
+Brief: a luxe igloo on Svalbard in the polar-night winter, polar bear proofing included.
+
+Why it fits: snow blocks are light, so the block layer has margin, and the igloo spiral needs no
+formwork. The gantry is the wrong frame for a dome, though; a tracked arm on the robocar XL
+(track module) placing blocks around a centre post is the likelier machine.
+
+Unknown, none of it researched:
+
+- **Cold.** Electronics, batteries, lubricants and hydraulics at -30 C and below; heated
+  enclosures and LiFePO4 charging limits.
+- **Snow.** Finding and testing wind-packed snow of the right density; block size and cutting
+  method (saw, wire, heated blade).
+- **Svalbard rules.** Norwegian law and the Svalbard Environmental Protection Act on structures
+  and traffic outside the settlements, national park areas, and what the Governor
+  (Sysselmesteren) requires for camps.
+- **Polar bears.** Perimeter alarm, watch and deterrence; the robot may watch (thermal camera)
+  but deterring a strictly protected animal stays with humans.
+- **Luxe.** Interior at about 0 C: hides, sleeping systems, light; ventilation against CO from any
+  burner.
+
 ## 4. Software chain
 
 Architect plan -> wall model (SolidCraft or freecad-mcp BIM) -> wall layout: block courses or
@@ -97,7 +124,8 @@ laid or printed and measured.
 | P2 | Bench rig: one axis plus gripper at 1:4 scale on the robocar L or a desk gantry | Planned |
 | P3 | Full-size frame module, block laying of a test wall on a slab; first CE technical file | Planned |
 | P4 | Extruder tool head and printing trials | Planned |
-| P4b | Earth block press: research strand, soil test of the plot, press trial (Tool C) | Planned |
+| P4b | Earth block press: research strand, soil test of the plot, press trial (Tool C) | Planned (research running 2026-12-21) |
+| P4c | Snow block saw: research strand, cold-weather tests of robocar XL, igloo trial (Tool D) | Sideline, planned |
 | P5 | The Hollabrunn house walls, with Baumeister as Bauführer | Planned |
 
 ## 6. Decisions open for Sandra

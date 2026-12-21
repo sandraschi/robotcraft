@@ -1,0 +1,23 @@
+title = "Snow block saw"
+summary = "Tool D, a sideline option for the luxe igloo brief (Svalbard, polar night): cuts blocks from wind-packed snow for the block layer to set in an igloo spiral. Likely carried by the robocar XL with track module rather than the gantry. Not researched (docs/builderbot/PRD.md section 3.2)."
+
+[[part]]
+name = "snow block saw or wire cutter head"
+qty = 1
+process = "mill"
+optional = true
+note = "Not designed. Saw, wire or heated blade is open."
+
+[[part]]
+name = "heated electronics and battery enclosure for -30 C"
+qty = 1
+process = "buy"
+optional = true
+note = "LiFePO4 must not be charged below 0 C; the enclosure keeps controller and pack warm."
+
+[[part]]
+name = "thermal camera for the polar bear watch"
+qty = 1
+process = "buy"
+optional = true
+note = "Watch only: wakes the camp when something crosses the perimeter. Deterrence stays with humans; polar bears are strictly protected."

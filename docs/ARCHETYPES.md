@@ -43,6 +43,25 @@ For builderbot that is a third tool option: the soil dug out for the foundation 
 material, so the biggest material cost and most of the transport drop out. See
 `builderbot/PRD.md` (Tool C) and the `block-press` assembly in `assets/builderbot/`.
 
+## Building archetypes: traditional methods as briefs
+
+Sandra's rule of 2026-12-21: all traditional building materials and methods are fair game for
+builderbot. Each one is a brief in the same way as the robots above: one word sets the picture.
+
+| Archetype | What it really is | Builderbot match |
+|---|---|---|
+| Igloo (Inuit snow house) | Snow blocks cut from wind-packed snow, laid in a rising spiral so each block leans on the one before; self-supporting dome, no formwork; entrance tunnel below floor level as a cold trap, raised sleeping platform, vent in the crown | Tool A (block layer) with a snow saw instead of a gripper: Tool D (`builderbot/PRD.md` section 3.2) |
+| Icehotel (Jukkasjärvi, Sweden) | Luxe at scale: "snice" (snow and ice) sprayed over steel forms, river ice cut into blocks, rebuilt every winter | Shows a seasonal snow building can be a business; forms plus spraying, not block laying |
+| Pannonian earth house with reed roof (Seewinkel, Neusiedler See) | Earth walls, reed thatch from the lake | Tool C (earth block press) for the walls; the roof stays a thatcher's craft |
+| Usonian textile block (Frank Lloyd Wright, 1920s-50s) | Patterned concrete blocks with steel in the joints | Tool A with cast blocks; see the research report |
+
+The luxe igloo on Svalbard (Sandra's brief, 2026-12-21) adds a requirement no other archetype
+has: polar bear protection. An igloo is not bear-proof; a bear digs through snow walls. Svalbard
+field-camp practice is a trip-wire flare perimeter, a night watch and a rifle plus a scaring
+device outside the settlements. The fleet match for the watch is the Gort archetype: a robocar
+patrol with a thermal camera that wakes the camp. Deterring the bear stays with humans; polar
+bears are strictly protected. None of this is researched yet.
+
 ## How to use this page
 
 - In a PRD or a pitch, name the archetype once to set the picture, then describe the fleet
