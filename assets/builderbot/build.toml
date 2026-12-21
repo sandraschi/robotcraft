@@ -1,0 +1,5 @@
+# A design, not a built robot. Status changes to first-article only once a full-size frame module
+# has laid a test wall and been measured, with a record in journal/.
+status = "design"
+summary = "Folding aluminium truss gantry anchored to the slab, up to 5 m working height, carried in a van in modules. Block-laying tool first (CE-marked blocks, EN 1996 masonry, ordinary permit); concrete extrusion tool second. Operator permanently in the loop with a hold-to-run pendant; safety functions on certified bought parts, never on machine learning."
+assemblies = ["frame", "motion", "block-layer", "extruder", "control"]

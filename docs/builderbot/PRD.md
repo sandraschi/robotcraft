@@ -1,0 +1,101 @@
+# PRD: Builderbot - van-transportable wall robot (concrete extrusion + block laying)
+
+**Status:** Planned. Design stage: nothing bought, drawn in CAD or built. Every figure below is a
+planning figure, not a measurement.
+**Owner:** robotcraft (robot, control, simulation, firmware). makercraft owns the build-pack
+format, the gates and the toolpath safety linting (see section 7).
+**Started:** 2026-12-21, from Sandra's brief in the Claude session that produced the two research
+reports in `research/`.
+
+## 1. Goal
+
+A modular, folding robot that a small crew brings to a building plot in a normal van (a few
+trips, no low-loader), anchors on the foundation slab, and uses to put up the walls of a
+single-family house under a Baumeister's supervision. It is a heavier DIY project, not a
+EUR 500k gantry.
+
+First target: one single-storey house (Usonian-inspired bungalow) in Hollabrunn, Lower Austria,
+built partly as the owner's own labour (Eigenleistung). Later: a Vienna startup that rents the
+robot or offers the wall service.
+
+Out of scope for the robot: slabs, lintels, ring beams, roof, cantilevers, windows, screed,
+services. The research shows every European printed house builds these conventionally; the
+robot's job is the walls (see `research/Construction printing in Austria.md`, sections on
+technical limits).
+
+## 2. What the research settled
+
+- **No law bans it.** Legally it is a machine like an excavator. Building it for your own use
+  makes you its manufacturer: risk assessment, technical file, EU declaration of conformity and
+  CE marking before first use, under the Machinery Regulation (EU) 2023/1230 from January 2027
+  (`research/Construction robot machine law.md`).
+- **Self-assessment, no notified body** as long as no machine-learning system performs a safety
+  function. Design rule: ML may place blocks and judge quality; E-stop, person detection and
+  speed limits run on bought, certified safety parts.
+- **Operator permanently in the loop.** A hold-to-run pendant keeps the robot out of the
+  autonomous-mobile-machinery rules. Watching a print from a tablet across the plot brings in the
+  supervisory-control rules (stop/start only, view of the machine, no run without supervision).
+- **Block laying first, printing second.** Robot-laid CE-marked blocks are ordinary masonry under
+  EN 1996, so the building permit is an ordinary one. Printed walls need a case-by-case
+  equivalence proof by a structural engineer, and the 2025 OIB-RL 6 energy rules need 20-30 cm
+  of insulation that a bare printed wall does not have.
+- **One week for EUR 50k is not the target.** A weathertight shell in 1-2 weeks is realistic;
+  handover takes months (screed alone dries 5-6 weeks).
+
+## 3. Machine concept
+
+| Module | Concept | Planning figure |
+|---|---|---|
+| Frame | Bolted aluminium truss modules, gantry on two rails anchored to the slab; folds or splits into van-length pieces | Working height up to 5 m (Bauklasse I is up to 5 m); module length under 3 m; heaviest module 2-person or small-crane liftable |
+| Motion | X on rails, Y bridge, Z carriage; closed-loop steppers or servos with encoders and brakes on Z | Repeatability target +-2 mm at the tool |
+| Tool A: block layer | Vacuum or clamp gripper for large-format clay or calcium-silicate blocks, thin-bed adhesive applicator | Block mass up to about 25 kg per pick (gantry), heavier only with a crane-rated Z |
+| Tool B: extruder | Nozzle fed by a pump from a dry-mix silo and continuous mixer; ready-mix hopper as the alternative (as Nelcon does in Weerberg) | Second phase, after block laying works |
+| Control | ESP32-class real-time motion boards per axis group, Raspberry Pi 5 or PC host, safety PLC for E-stop chain | Shares the controller split with the robocar (`docs/robocar/PRD.md`) |
+| Safety | Category 0/1 E-stop, hold-to-run pendant, certified laser scanner for the working area, geofence on the plot boundary | Bought certified parts only |
+
+The robocar XL class (`docs/robocar/PRD.md`) is a candidate mobile base for a later
+block-laying variant without rails; on a building site it needs tracks or large pneumatic wheels,
+not mecanum wheels.
+
+## 4. Software chain
+
+Architect plan -> wall model (SolidCraft or freecad-mcp BIM) -> wall layout: block courses or
+print layers -> makercraft machine and material packs -> toolpath with safety lint (envelope,
+plot geofence, layer interval) -> robotcraft control with operator pendant -> journal of what was
+laid or printed and measured.
+
+## 5. Phases
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| P0 | This PRD, build pack skeleton (`assets/builderbot/`), research in repo | Done 2026-12-21 |
+| P1 | Kinematic model (URDF) and MuJoCo scene of the gantry; risk assessment draft (EN ISO 12100) | Planned |
+| P2 | Bench rig: one axis plus gripper at 1:4 scale on the robocar L or a desk gantry | Planned |
+| P3 | Full-size frame module, block laying of a test wall on a slab; first CE technical file | Planned |
+| P4 | Extruder tool head and printing trials | Planned |
+| P5 | The Hollabrunn house walls, with Baumeister as Bauführer | Planned |
+
+## 6. Decisions open for Sandra
+
+1. Gantry on rails (stiff, simple control) or tracked arm robot (smaller transport, less reach).
+2. Block system for P3: large-format clay block (Wienerberger class) or calcium-silicate
+   (Xella Silka class).
+3. Whether the startup path (rental, service) is planned from P1, which changes the CE file
+   from one-off to series.
+
+## 7. Needs in other repos
+
+- **makercraft:** a machine pack for a construction-scale envelope (metres, plot geofence
+  polygon) and a material pack for printable mortar (open time, layer interval). Its parser
+  refuses unknown fields, so these are a format proposal there, not something robotcraft can add.
+- **solidcraft / freecad-mcp:** wall-layout export (block courses) from a BIM wall model.
+- **boardcraft:** a controller board once the robocar HAT exists (shared design).
+
+## 8. Research
+
+- `research/Construction printing in Austria.md` - vendors, projects, costs, permitting,
+  technical limits, the Wright textile-block precedent.
+- `research/Construction robot machine law.md` - EU machine law and Austrian site rules.
+
+Both are research, not legal advice; statutory references marked unverified there are still
+unverified.

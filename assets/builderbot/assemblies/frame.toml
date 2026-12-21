@@ -1,0 +1,20 @@
+title = "Frame"
+summary = "Gantry structure: two slab-anchored rail runs, uprights and a bridge, in bolted modules under 3 m so they fit a van. Not designed; stiffness against nozzle and gripper loads is the open engineering question."
+
+[[part]]
+name = "aluminium truss module (rail, upright or bridge segment)"
+qty = 1
+process = "buy"
+note = "Quantity is a placeholder until the layout is drawn. Candidates: stage-truss (box truss) or 80/160 mm aluminium profile with bracing. Planning figure: module under 3 m, liftable by two people or a small crane."
+
+[[part]]
+name = "slab anchor plate with chemical anchors"
+qty = 1
+process = "mill"
+note = "Quantity follows the rail length. Fixes the rails to the foundation slab; anchoring is what makes a light gantry stiff enough."
+
+[[part]]
+name = "module coupling (pinned or bolted joint)"
+qty = 1
+process = "mill"
+note = "Quantity follows the module count. Must repeat position within the motion tolerance after every reassembly."

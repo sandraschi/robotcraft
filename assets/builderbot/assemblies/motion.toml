@@ -1,0 +1,25 @@
+title = "Motion"
+summary = "X along the rails, Y across the bridge, Z carriage. Closed-loop drives with encoders; Z holds its load with a brake when power is cut. Planning target: +-2 mm repeatability at the tool."
+
+[[part]]
+name = "X drive: closed-loop stepper or servo with gearbox, rack and pinion"
+qty = 2
+process = "buy"
+note = "One per rail side, kept in step by the controller."
+
+[[part]]
+name = "Y drive: closed-loop stepper or servo, belt or rack"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "Z drive with power-off brake"
+qty = 1
+process = "buy"
+note = "Brake is a safety part: the tool must not drop on an E-stop. Size it for the block-laying tool plus a block."
+
+[[part]]
+name = "linear guide rails and carriages"
+qty = 1
+process = "buy"
+note = "Quantity follows the frame layout."

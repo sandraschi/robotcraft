@@ -1,0 +1,20 @@
+title = "Block-laying tool"
+summary = "First tool head. Picks a large-format block from a pallet staged in reach, applies thin-bed adhesive and places it. Block system (clay or calcium-silicate) is an open decision; planning figure up to about 25 kg per pick on the gantry."
+
+[[part]]
+name = "block gripper (vacuum or clamp)"
+qty = 1
+process = "mill"
+note = "Not designed. Vacuum suits smooth calcium-silicate faces, clamps suit perforated clay blocks."
+
+[[part]]
+name = "thin-bed adhesive applicator"
+qty = 1
+process = "buy"
+note = "Roller or dispenser for the bed joint; the block maker's system dictates which."
+
+[[part]]
+name = "block position check (camera or laser line)"
+qty = 1
+process = "buy"
+note = "Measures each placed block for the journal. May use machine learning for placement and quality only, never for a safety function."

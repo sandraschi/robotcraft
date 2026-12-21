@@ -1,0 +1,11 @@
+kind = "build"
+id = "builderbot"
+title = "Builderbot van-transportable wall robot (block laying, concrete extrusion)"
+version = "0.1.0"
+language = "en"
+description = "Build manifest for Builderbot, read by MakerCraft (build show, build gates). Skeleton of 2026-12-21: frame, motion, block-laying tool, extruder tool and control with safety. Planning stage: no part has been designed in CAD, bought or made. The robot builds walls only; slabs, roof and services stay conventional."
+sources = [
+    "../../docs/builderbot/PRD.md",
+    "../../docs/builderbot/research/Construction printing in Austria.md",
+    "../../docs/builderbot/research/Construction robot machine law.md",
+]

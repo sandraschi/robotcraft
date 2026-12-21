@@ -1,0 +1,23 @@
+title = "Extruder tool"
+summary = "Second tool head, after block laying works. Nozzle fed by a pump from a dry-mix silo with a continuous mixer, or from a ready-mix hopper. Printed walls are unreinforced compression walls and need a case-by-case structural proof."
+
+[[part]]
+name = "printing nozzle with shut-off"
+qty = 1
+process = "mill"
+optional = true
+note = "Optional until phase P4."
+
+[[part]]
+name = "mortar pump (rotor-stator) with hose"
+qty = 1
+process = "buy"
+optional = true
+note = "Rental is possible; under Directive 2000/14/EC a concrete and mortar conveying machine needs a measured sound-power label."
+
+[[part]]
+name = "dry-mix silo and continuous mixer"
+qty = 1
+process = "buy"
+optional = true
+note = "Rental from the mortar supplier is the usual route. Alternative: ready-mix hopper fed by a truck mixer."

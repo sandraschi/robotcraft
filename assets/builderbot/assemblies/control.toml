@@ -1,0 +1,32 @@
+title = "Control and safety"
+summary = "Host computer plus ESP32-class motion boards (same split as the robocar), and a separate hardwired safety chain on certified parts. Operator permanently in the loop."
+
+[[part]]
+name = "host computer (Raspberry Pi 5 or small PC)"
+qty = 1
+process = "buy"
+note = "Runs robotcraft control, the toolpath and the journal."
+
+[[part]]
+name = "ESP32-class motion and I/O board"
+qty = 2
+process = "flash"
+note = "Real-time step or servo control and limit switches. Firmware owned by robotcraft. May become the shared robocar board."
+
+[[part]]
+name = "safety relay or safety PLC with Category 0/1 E-stop chain"
+qty = 1
+process = "buy"
+note = "Certified part. Cuts drive power; Z brake engages."
+
+[[part]]
+name = "hold-to-run pendant with E-stop"
+qty = 1
+process = "buy"
+note = "Keeps the operator permanently in control, which keeps the robot out of the autonomous-machinery rules of Regulation (EU) 2023/1230."
+
+[[part]]
+name = "certified safety laser scanner for the working area"
+qty = 1
+process = "buy"
+note = "Stops motion when a person enters the zone. Certified part, not machine learning."
