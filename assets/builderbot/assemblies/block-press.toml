@@ -1,0 +1,22 @@
+title = "Earth block press"
+summary = "Tool C, an option: hydraulic compressed-earth-block press fed with sieved excavation soil plus a few percent cement or lime; its blocks go to the block-laying tool. Not researched yet: soil fitness, permit route and block strength decide whether it is built (docs/builderbot/PRD.md section 3.1)."
+
+[[part]]
+name = "hydraulic compressed-earth-block press"
+qty = 1
+process = "buy"
+optional = true
+note = "Bought or rented; press force, cycle time and block size not chosen. Must have its own guarding and E-stop wired into the builderbot safety chain."
+
+[[part]]
+name = "soil sieve and mixer for soil plus stabiliser"
+qty = 1
+process = "buy"
+optional = true
+
+[[part]]
+name = "block transfer to the gantry pick-up point"
+qty = 1
+process = "mill"
+optional = true
+note = "Not designed. A pallet the gantry picks from is the simple first version."

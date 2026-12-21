@@ -50,12 +50,36 @@ technical limits).
 | Motion | X on rails, Y bridge, Z carriage; closed-loop steppers or servos with encoders and brakes on Z | Repeatability target +-2 mm at the tool |
 | Tool A: block layer | Vacuum or clamp gripper for large-format clay or calcium-silicate blocks, thin-bed adhesive applicator | Block mass up to about 25 kg per pick (gantry), heavier only with a crane-rated Z |
 | Tool B: extruder | Nozzle fed by a pump from a dry-mix silo and continuous mixer; ready-mix hopper as the alternative (as Nelcon does in Weerberg) | Second phase, after block laying works |
+| Tool C: earth block press | Hydraulic compressed-earth-block (CEB) press on site: sieved excavation soil, a few percent cement or lime, pressed into blocks that Tool A lays. The WALL-E archetype (`docs/ARCHETYPES.md`) | Option, not yet researched; see the caveats below |
 | Control | ESP32-class real-time motion boards per axis group, Raspberry Pi 5 or PC host, safety PLC for E-stop chain | Shares the controller split with the robocar (`docs/robocar/PRD.md`) |
 | Safety | Category 0/1 E-stop, hold-to-run pendant, certified laser scanner for the working area, geofence on the plot boundary | Bought certified parts only |
 
 The robocar XL class (`docs/robocar/PRD.md`) is a candidate mobile base for a later
 block-laying variant without rails; on a building site it needs tracks or large pneumatic wheels,
 not mecanum wheels.
+
+### 3.1 Tool C, the earth block press: why and what is unknown
+
+Why: the soil dug for the foundation becomes the wall material, so the largest material cost and
+most of the transport drop out. That suits a low-budget build far better than printing mortar,
+which the research puts at about EUR 700-900 per m3.
+
+Unknown, none of it researched yet (the reports in `research/` do not cover earth building):
+
+- **Soil fitness.** Not every excavation is usable; clay content and grading need a lab test per
+  plot, and stabiliser content follows from it.
+- **Permit route.** Compressed earth blocks are not the CE-marked factory masonry that makes
+  Tool A an ordinary permit. They likely need the same case-by-case equivalence proof as printed
+  walls. Germany has a product standard for earth blocks (DIN 18945); the Austrian situation is
+  unknown.
+- **Load-bearing and weather.** Strength, frost and rain exposure decide whether the blocks carry
+  loads or only fill a frame, and how the facade is protected.
+- **Energy rules.** Earth walls do not reach the OIB-RL 6 U-values alone either; insulation stays.
+- **Machine.** Press force, cycle time and block size, and whether press and gantry run at the
+  same time.
+
+Next step for Tool C: a research strand on earth building in Austria (standards, permits,
+builders such as rammed-earth firms, press vendors) before any design work.
 
 ## 4. Software chain
 
@@ -73,6 +97,7 @@ laid or printed and measured.
 | P2 | Bench rig: one axis plus gripper at 1:4 scale on the robocar L or a desk gantry | Planned |
 | P3 | Full-size frame module, block laying of a test wall on a slab; first CE technical file | Planned |
 | P4 | Extruder tool head and printing trials | Planned |
+| P4b | Earth block press: research strand, soil test of the plot, press trial (Tool C) | Planned |
 | P5 | The Hollabrunn house walls, with Baumeister as Bauführer | Planned |
 
 ## 6. Decisions open for Sandra
@@ -82,6 +107,7 @@ laid or printed and measured.
    (Xella Silka class).
 3. Whether the startup path (rental, service) is planned from P1, which changes the CE file
    from one-off to series.
+4. Second tool after block laying: extruder (Tool B) or earth block press (Tool C).
 
 ## 7. Needs in other repos
 
@@ -96,6 +122,7 @@ laid or printed and measured.
 - `research/Construction printing in Austria.md` - vendors, projects, costs, permitting,
   technical limits, the Wright textile-block precedent.
 - `research/Construction robot machine law.md` - EU machine law and Austrian site rules.
+- `../ARCHETYPES.md` - film and TV robots as design briefs; WALL-E is the press archetype.
 
 Both are research, not legal advice; statutory references marked unverified there are still
 unverified.

@@ -18,6 +18,10 @@ The bought Yahboom Boomy stays what it is: driven by `yahboom-mcp` / `rust-yahbo
 described by `mcp-central-docs/standards/YAHBOOM_ROBOTICS_STANDARD.md`. The robocar is its
 own-design successor, not a replacement of those servers.
 
+Archetypes (`docs/ARCHETYPES.md`): class S/M covers the Silent Running drones and an R2-D2-style
+tool turret, class L with a mast is the Rosie-like housekeeper, class XL with tracks and two arms
+is the Johnny-5-style base. Use them as shorthand only, never as names or looks of a product.
+
 ## 2. Size is a class, not a slider
 
 The frame geometry scales continuously, but motors, battery voltage, wheel size, motor drivers
