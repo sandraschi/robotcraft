@@ -1,0 +1,36 @@
+title = "Electronics"
+summary = "ESP32 low level, Raspberry Pi 5 high level, robocar HAT between them, battery and hardware E-stop."
+
+[[part]]
+name = "ESP32-S3 board"
+qty = 1
+process = "flash"
+note = "Firmware owned by robotcraft: motor PWM, encoders, IMU, servo bus, battery monitor, host watchdog."
+
+[[part]]
+name = "Raspberry Pi 5"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "robocar HAT"
+qty = 1
+process = "solder"
+optional = true
+note = "Not designed; planned in boardcraft. Until then: jumper wiring and a bought motor-driver board."
+
+[[part]]
+name = "IMU board"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "battery pack for the class"
+qty = 1
+process = "buy"
+note = "Class S planning: 2S Li-ion 7.4 V with protection board."
+
+[[part]]
+name = "hardware E-stop switch cutting motor power"
+qty = 1
+process = "buy"

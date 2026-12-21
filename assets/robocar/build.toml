@@ -1,0 +1,6 @@
+# A design, not a built robot. Quantities and parts follow the first class to be built (S proposed,
+# not yet decided). Status changes to first-article only once that car drives and its firmware
+# has been measured, with a record in journal/.
+status = "design"
+summary = "Metal frame on four mecanum wheels, ESP32 for motors, encoders, IMU and servos, Raspberry Pi 5 with a robocar HAT for vision and planning, stereo or gimballed camera, front claw (gimballed claw from class L). One firmware for all size classes, configured per class."
+assemblies = ["chassis", "drive", "electronics", "vision", "claw"]

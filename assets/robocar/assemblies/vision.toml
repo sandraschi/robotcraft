@@ -1,0 +1,15 @@
+title = "Vision"
+summary = "Stereo camera for depth, and/or a gimballed pan-tilt camera. Either or both, decided per class."
+
+[[part]]
+name = "stereo camera module"
+qty = 1
+process = "buy"
+optional = true
+
+[[part]]
+name = "pan-tilt camera gimbal with servos"
+qty = 1
+process = "buy"
+optional = true
+note = "Boomy already has a PTZ gimbal; reuse the same class of part for class S."

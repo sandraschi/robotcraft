@@ -1,0 +1,14 @@
+title = "Chassis"
+summary = "Metal frame sized by class. Class S: laser-cut aluminium plates or a bought mecanum kit chassis. Class M and up: aluminium extrusion frame."
+
+[[part]]
+name = "frame plate or extrusion set"
+qty = 1
+process = "laser"
+note = "Class S planning: about 20 x 15 cm aluminium plate. No drawing yet; a bought kit chassis is the P1 shortcut."
+
+[[part]]
+name = "battery holder and mounting hardware"
+qty = 1
+process = "print"
+material = "PETG"

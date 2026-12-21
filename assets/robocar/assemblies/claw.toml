@@ -1,0 +1,21 @@
+title = "Claw"
+summary = "Front claw on every class; gimballed (2-3 axis) claw from class L, where the car is big enough to carry it."
+
+[[part]]
+name = "front claw with servo"
+qty = 1
+process = "print"
+material = "PETG"
+note = "Not designed. Class S: a small servo gripper, kit or printed."
+
+[[part]]
+name = "claw servo"
+qty = 1
+process = "buy"
+
+[[part]]
+name = "gimballed claw (2-3 axis)"
+qty = 1
+process = "buy"
+optional = true
+note = "Class L and XL only."

@@ -1,0 +1,20 @@
+title = "Drive"
+summary = "Four mecanum wheels on geared DC motors with encoders. XL swaps in a track or pneumatic-wheel module for outdoor and building-site use."
+
+[[part]]
+name = "mecanum wheel"
+qty = 4
+process = "buy"
+note = "Class S planning: 60-80 mm. Two left-handed, two right-handed."
+
+[[part]]
+name = "geared DC motor with encoder"
+qty = 4
+process = "buy"
+note = "Voltage follows the class battery."
+
+[[part]]
+name = "motor driver (dual H-bridge)"
+qty = 2
+process = "buy"
+note = "Driven by the ESP32. Moves onto the robocar HAT once it exists."

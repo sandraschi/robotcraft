@@ -1,0 +1,9 @@
+kind = "build"
+id = "robocar"
+title = "Robocar own-design mecanum robocar in size classes S, M, L, XL"
+version = "0.1.0"
+language = "en"
+description = "Build manifest for the robocar, read by MakerCraft (build show, build gates). Skeleton of 2026-12-21 for the first class to be built; size classes and their figures are in docs/robocar/PRD.md. Planning stage: no part has been designed in CAD, bought or made."
+sources = [
+    "../../docs/robocar/PRD.md",
+]

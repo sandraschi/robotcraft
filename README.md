@@ -151,6 +151,8 @@ RobotCraft includes an **IDEAI Commitment Kernel** (`crates/robotcraft-core/src/
 | Boomy hardware-in-the-loop check | Partial | `robotcraft-cli hil-boomy` built; not yet run against the robot (bridge was down) |
 | 8-menu craft bar, Help center, Ctrl+Wheel zoom | Implemented | |
 | CI (fmt, clippy, test on Windows and Ubuntu) | Implemented | `.github/workflows/ci.yml` |
+| Builderbot wall robot (block laying, concrete extrusion) | Planned | PRD and research in `docs/builderbot/`, build pack skeleton in `assets/builderbot/`; nothing designed or built |
+| Robocar in size classes S to XL (mecanum, ESP32 + Pi HAT, claw) | Planned | PRD in `docs/robocar/`, build pack skeleton in `assets/robocar/`; nothing designed or built |
 
 ## Status
 
