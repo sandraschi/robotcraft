@@ -115,6 +115,54 @@ in Austria, with Austro Control registering operators:
 Jobs in the fleet: site camera and progress mapping for builderbot, scout for the crawler at a
 collapse site, roof and facade inspection.
 
+### 2.5 Lane: clean-room Rust flight stack
+
+Decided by Sandra, 2026-12-21: the quadcopter gets its own flight stack in Rust, written in a
+clean room, not a translation of ArduPilot or PX4. ArduPilot (GPLv3) and PX4 stay the stack for
+the first flights (P9) and the reference to test against; their source is never input.
+
+**Why.** Agent-written code makes a new stack cheap; the old stacks carry decades of support for
+hundreds of boards and vehicle types. A narrow stack for one airframe can be small, readable and
+owned by the fleet (MIT OR Apache-2.0).
+
+**Scope of version 1.**
+
+- One board, one frame: a quad with one IMU, barometer, GPS, compass and a rangefinder. Board
+  choice is open (an STM32H7-class flight controller or an ESP32-S3; decided in the lane spec).
+- Rate and attitude control, a state estimator (EKF built from the published literature),
+  position hold, waypoint missions, return to home, geofence, failsafes for link loss and low
+  battery, precision landing on the dock.
+- MAVLink as the interface, so existing ground stations and the planned MAVLink MCP server work
+  unchanged. MAVLink is an open protocol with permissively licensed code generators and Rust
+  bindings (licences checked in the lane spec).
+- No support for planes, helicopters, rovers or other boards.
+
+**Clean-room rules** (the fleet pattern from boardcraft's `easyeda-format` crate, after storytold
+craft-contrib `standards/clean-room.md`):
+
+- The implementing sessions MUST NOT read ArduPilot, PX4, Betaflight, INAV or any other flight
+  stack's source, issue threads or commit diffs, and MUST NOT translate code from them.
+- Allowed inputs: the lane spec, the MAVLink specification, sensor datasheets, and published
+  control and estimation literature (textbooks, papers). User documentation of other stacks only
+  for observable behaviour (what a failsafe does), never for code structure. Each source used is
+  listed with its edition in the crate README.
+- The spec writer and the implementer are different sessions; the spec writer may have read
+  other stacks' documentation, the implementer works from the spec only.
+
+**Testing against ArduPilot without reading it.** ArduPilot's simulator (SITL) runs as a
+separate program and serves as a black-box reference: both stacks fly the same simulated
+missions and disturbances, and a separate tester session compares logged behaviour (attitude
+error, position track, failsafe timing) and reports numbers, never ArduPilot code. The
+implementer sees only the tester's report. Running a GPL program and comparing outputs does not
+make our stack a derivative work, but the role split keeps that line obvious.
+
+**Real hardware last:** bench with props off, then a test stand with the frame tied down, then a
+tethered hover, then free flight within visual line of sight in the open category. Until the
+stack has flown these steps, the dock flights of section 2.4 run on ArduPilot or PX4.
+
+Not researched yet: existing Rust flight-control projects (to learn from or reuse under their
+licence), MAVLink licence details, board choice, EKF reference literature.
+
 ## 3. Architecture
 
 | Layer | Part | Role |
@@ -143,6 +191,7 @@ ratio, voltage limits, which peripherals exist).
 | P7 | Snake class: segment prototype, then a short chain | Planned |
 | P8 | Spider class on a hobby hexapod kit, then superbee scout and octopus arm (section 2.3) | Planned |
 | P9 | Superbee quadcopter: ArduPilot or PX4 build within visual line of sight, then precision landing on a dock; dock-and-fly only with a specific-category authorisation (section 2.4) | Planned |
+| P10 | Clean-room Rust flight stack: lane spec, simulator flights compared with ArduPilot SITL, bench, tethered, then free flight (section 2.5) | Planned |
 
 ## 5. Decisions open for Sandra
 
