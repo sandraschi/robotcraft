@@ -33,6 +33,9 @@ Not legal advice; who holds which rights for each character was not researched.
 | WALL-E (WALL-E, 2008) | Compacts waste into blocks and stacks them | Builderbot with the earth block press (below) |
 | Disaster crawlers (real: Chernobyl 1986, Fukushima 2011 on; PackBot, Quince, Brokk) | Tracked robots for rubble, stairs and radiation zones. Chernobyl's tracked roof robots (one derived from the Lunokhod moon rover) died from radiation; at Fukushima PackBot and Quince went into reactor buildings and up stairs, remote demolition machines cleared rubble, and a crawler sent into Unit 2's containment in 2017 failed within hours. Lessons: tether beats radio, radiation decides lifetime, robots get lost | Robocar crawler variant on L/XL tracks with flippers and tether (`robocar/PRD.md` 2.1) |
 | Snake robots (real: CMU snake robots; Tohoku Active Scope Camera) | Segmented robots and sensor hoses that crawl into gaps in collapsed buildings to find people | Robocar snake class (`robocar/PRD.md` 2.2) |
+| Spider walkers (film: the "spyders" of Minority Report, the giant spider of Wild Wild West; real: hexapod kits, legged research robots) | Many-legged walkers that step over what wheels cannot | Spider class (`robocar/PRD.md` 2.3) |
+| Octopus arms (film: Doctor Octopus's tentacles; real: Festo OctopusGripper, Harvard Octobot) | Soft or continuum arms that wrap around and grip odd shapes | Octopus class (`robocar/PRD.md` 2.3) |
+| Robot bees (real: Harvard RoboBee; drone swarms) | Insect-scale or small flyers, alone or in swarms; pollination is the headline | Superbee class (`robocar/PRD.md` 2.3) |
 
 ## The useful one: WALL-E and the earth block press
 
@@ -61,7 +64,7 @@ builderbot. Each one is a brief in the same way as the robots above: one word se
 | Hen house | Small timber frame on a raised floor with perches, nest boxes and a fox- and marten-proof run | First makercraft build pack and a trial for Tool E at small scale |
 | Dovecote (Roman columbarium, medieval round dovecote) | Walls lined with nest holes; the elaborate French and English round stone dovecotes have hundreds and a potence, a ladder on a pivoting central post that reaches every hole. Keeping pigeons was long a lordly privilege. Roman pigeon houses are described by Varro (De re rustica III); "palumbarium" is not a confirmed term | Tool A laying a wall with a repeating pattern of voids: a showcase for robotic block laying |
 
-Timber, hen house and dovecote rows (and the disaster crawler and snake rows in the first table) are from general knowledge; the "Timber framing and log
+Timber, hen house and dovecote rows (and the disaster crawler, snake, spider, octopus and robot-bee rows in the first table) are from general knowledge; the "Timber framing and log
 building" research strand (2026-12-21) will confirm or correct them.
 
 The luxe igloo on Svalbard (Sandra's brief, 2026-12-21) adds a requirement no other archetype

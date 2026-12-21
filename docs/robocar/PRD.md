@@ -65,6 +65,22 @@ find people. Precedents: Carnegie Mellon's snake robots and Tohoku University's 
 Camera (a long, thin, self-propelled sensor hose used after earthquakes). It shares the robocar
 firmware idea (ESP32-class joint controllers on a bus), not the chassis.
 
+### 2.3 Beyond wheels: spider, octopus and superbee classes
+
+Sandra, 2026-12-21. Like the snake, these are body plans rather than sizes; each shares the
+robocar's controller split (ESP32-class joint or motor controllers on a bus, a host for vision
+and planning) and nothing else. General knowledge, not yet researched.
+
+| Class | Body plan | What it is for | Precedents | Hard part |
+|---|---|---|---|---|
+| Spider | Six or eight legs (hexapod or octopod), 3 joints per leg, servo bus | Terrain wheels and tracks cannot cross: steep rubble, steps, stepping over gaps; a walking alternative to the crawler | Hobby hexapod kits (cheap, servo-based); research walkers; quadrupeds (Boston Dynamics Spot, Unitree) as the commercial legged class | Gait and balance control, 18-24 actuators, payload per watt far below wheels |
+| Octopus | Several soft or continuum arms on a small body; suction or soft grippers | Grasping odd shapes, reaching into gaps, gentle handling; arms for the crawler or the snake head | Festo OctopusGripper (soft pneumatic arm with suction cups); Harvard Octobot (2016, the first fully soft autonomous robot); continuum (tendon-driven) arms | Soft actuators (pneumatic or tendon), control of a continuum shape, sensing where the arm is |
+| Superbee | Small flying robots, alone or as a swarm | Inspection from the air, mapping a site or a collapse zone, scouting for the crawler; pollination is the headline but not a near-term job | Harvard RoboBee (insect-scale, tethered power); commercial micro drones; drone swarm research | Flight time, payload, wind; at insect scale, power is unsolved. Drones are regulated: EU drone rules (Regulation 2019/947), registration with Austro Control above the smallest class |
+
+Practical order if any of these is built: spider first (hobby hexapod kits make it a weekend
+start and reuse the servo-bus firmware), superbee as an off-the-shelf micro drone integrated as
+a scout, octopus as an arm for the crawler once soft actuators are understood.
+
 ## 3. Architecture
 
 | Layer | Part | Role |
@@ -91,6 +107,7 @@ ratio, voltage limits, which peripherals exist).
 | P5 | Class XL with track module | Planned |
 | P6 | Crawler variant: flippers, tether, disaster sensor set on L or XL tracks | Planned |
 | P7 | Snake class: segment prototype, then a short chain | Planned |
+| P8 | Spider class on a hobby hexapod kit, then superbee scout and octopus arm (section 2.3) | Planned |
 
 ## 5. Decisions open for Sandra
 
