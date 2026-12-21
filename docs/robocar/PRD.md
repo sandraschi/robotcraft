@@ -156,6 +156,38 @@ error, position track, failsafe timing) and reports numbers, never ArduPilot cod
 implementer sees only the tester's report. Running a GPL program and comparing outputs does not
 make our stack a derivative work, but the role split keeps that line obvious.
 
+**Sim first: the maze dojo in MuJoCo** (Sandra, 2026-12-21). The flight-test hours happen in
+the fleet's physics simulators, the way humanoid makers train walking in simulation before the
+real robot moves. ArduPilot SITL above stays the reference for basic flight behaviour only;
+everything else is flown in MuJoCo through `mujoco-mcp` (model depot, population runner for
+parallel runs, RL playground). `isaac-mcp` is the GPU option when training needs scale.
+
+- **The flybot model.** A small quad with ring prop guards, written by us in MJCF (a Crazyflie-
+  class size to start; MuJoCo Menagerie's quad models are a reference for scale, not to verify
+  in the lane spec). The guard ring and frame are collision shapes.
+- **Air, added by hand.** MuJoCo has no aerodynamics: each rotor is a force actuator (thrust and
+  yaw torque from rotor speed) plus a motor lag model. Added as explicit forces: ground effect,
+  wall and ceiling effect, rotor drag, battery voltage sag, IMU noise and vibration, LiDAR and
+  camera noise, wind gusts. These are what make a maze hard, so they are the main modelling
+  work.
+- **Mazes.** Generated MJCF worlds: corridor widths down to about twice the guard diameter, dead
+  ends, doorways, steps in ceiling height, varied lighting and textures for the camera.
+  Thousands of them, flown in parallel.
+- **Light bumps allowed.** Each contact's impulse is scored. Below a set threshold it is a
+  bump (counted, allowed); above it, or any rotor-to-wall contact the guard does not take, the
+  run is a crash. Scores per run: success, time, path length, bumps, crashes, energy used.
+- **Domain randomisation.** Mass, inertia, motor strength, sensor noise, latency and wind vary
+  per run, so what works in simulation survives the real airframe.
+- **Two navigation paths, same mazes.** A classic one (map from LiDAR, plan a path, follow it)
+  and a learned policy trained with RL (PPO or SAC in the `mujoco-mcp` playground) that outputs
+  setpoints. Stabilisation stays classic in the Rust stack either way; only navigation is
+  learned.
+- **Software in the loop.** The Rust stack, compiled for the PC, reads simulated sensors and
+  writes motor commands through a sim interface, so the same code flies the maze and later the
+  real quad. Clean-room safe: MuJoCo is Apache-2.0 and the drone model is ours.
+- **Back to reality.** The first real maze flights run in a netted room with guards on; their
+  logs tune the simulated air model (sim-to-real loop).
+
 **Real hardware last:** bench with props off, then a test stand with the frame tied down, then a
 tethered hover, then free flight within visual line of sight in the open category. Until the
 stack has flown these steps, the dock flights of section 2.4 run on ArduPilot or PX4.
@@ -191,7 +223,7 @@ ratio, voltage limits, which peripherals exist).
 | P7 | Snake class: segment prototype, then a short chain | Planned |
 | P8 | Spider class on a hobby hexapod kit, then superbee scout and octopus arm (section 2.3) | Planned |
 | P9 | Superbee quadcopter: ArduPilot or PX4 build within visual line of sight, then precision landing on a dock; dock-and-fly only with a specific-category authorisation (section 2.4) | Planned |
-| P10 | Clean-room Rust flight stack: lane spec, simulator flights compared with ArduPilot SITL, bench, tethered, then free flight (section 2.5) | Planned |
+| P10 | Clean-room Rust flight stack: lane spec, MuJoCo maze dojo and ArduPilot SITL comparison, bench, tethered, then free flight and a netted-room maze (section 2.5) | Planned |
 
 ## 5. Decisions open for Sandra
 
