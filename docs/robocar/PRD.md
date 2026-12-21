@@ -81,6 +81,40 @@ Practical order if any of these is built: spider first (hobby hexapod kits make 
 start and reuse the servo-bus firmware), superbee as an off-the-shelf micro drone integrated as
 a scout, octopus as an arm for the crawler once soft actuators are understood.
 
+### 2.4 Superbee quadcopter subclass: the buildable flyer
+
+Sandra, 2026-12-21. Superbee splits in two: the insect-scale end (RoboBee) stays research; a
+quadcopter or hexacopter of about 250 g to 2 kg is buildable now from hobby parts. General
+knowledge, not yet researched.
+
+| Part | Choice | Note |
+|---|---|---|
+| Frame | Carbon or aluminium quad (4 arms) or hexa (6 arms, survives one motor failure) with motor mounts | Size follows the camera and LiDAR payload |
+| Motors and ESCs | Brushless motors with electronic speed controllers | Standard hobby parts |
+| Flight controller | Dedicated autopilot board running ArduPilot or PX4 | Do not write a flight stack: the autopilot already does stabilisation, GPS, failsafes, precision landing and missions. An ESP32 can fly a toy (Espressif's ESP-Drone), not a camera drone |
+| Companion computer | Raspberry Pi talking MAVLink to the autopilot | Vision, gimbal control, the data link, robotcraft telemetry. Same role as the robocar host |
+| Peripherals | ESP32 | Lights, extra sensors, dock handshake; no Arduino needed |
+| Camera | Fixed or gimballed | Gimbal for inspection and mapping |
+| Collision sensing | LiDAR rangefinder or ultrasonic sensors, ideally around the frame | Ultrasound is short-range and noisy outdoors; LiDAR for landing and obstacle stops |
+| Battery | LiPo or Li-ion pack | Charging at about 1-2C takes 30-60 minutes; flight time of 15-30 minutes is the real limit |
+| Dock | Auto park-and-recharge base: landing marker or beacon for precision landing, charging contacts or battery swap, weather lid | ArduPilot supports precision landing; commercial docks exist (DJI Dock). Battery swap beats charging for turnaround. A makercraft and boardcraft project; can sit on the robocar XL roof as a mobile base |
+| Link | Long-range Wi-Fi and/or cellular (LTE) | Radio control link as the safety backup |
+
+**Rules are the hard part, not the hardware.** EU drone rules (Regulation (EU) 2019/947) apply
+in Austria, with Austro Control registering operators:
+
+- A camera drone generally means operator registration and an online competency test.
+- The open category: within visual line of sight, at most 120 m above ground, weight and
+  distance-from-people limits; a self-built drone can fly there.
+- **Dock-and-fly over cellular is the specific category.** Beyond visual line of sight or
+  autonomous flights from a dock with no pilot watching need an operational authorisation
+  based on a risk assessment (SORA). That is the drone's equivalent of builderbot's CE file.
+- Privacy: a camera over neighbours' land is a data-protection (GDPR) and privacy matter,
+  separate from aviation law.
+
+Jobs in the fleet: site camera and progress mapping for builderbot, scout for the crawler at a
+collapse site, roof and facade inspection.
+
 ## 3. Architecture
 
 | Layer | Part | Role |
@@ -108,6 +142,7 @@ ratio, voltage limits, which peripherals exist).
 | P6 | Crawler variant: flippers, tether, disaster sensor set on L or XL tracks | Planned |
 | P7 | Snake class: segment prototype, then a short chain | Planned |
 | P8 | Spider class on a hobby hexapod kit, then superbee scout and octopus arm (section 2.3) | Planned |
+| P9 | Superbee quadcopter: ArduPilot or PX4 build within visual line of sight, then precision landing on a dock; dock-and-fly only with a specific-category authorisation (section 2.4) | Planned |
 
 ## 5. Decisions open for Sandra
 
