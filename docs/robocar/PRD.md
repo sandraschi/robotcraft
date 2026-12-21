@@ -30,6 +30,7 @@ dimensions are parameters.
 
 | Class | Planning footprint | Payload target | Battery | Wheels | Manipulator |
 |---|---|---|---|---|---|
+| Snake | about 5-8 cm diameter, 1-2 m long, 8-16 segments | camera and sensors only | tethered power, or small cells per segment | none: each segment has its own joint motors (serpentine and rolling gaits) | none; camera, microphone, CO2 and gas sensor in the head |
 | S tabletop | about 20 x 15 cm (Raspbot size) | under 1 kg | 2S Li-ion, 7.4 V | 60-80 mm mecanum | front claw (servo) |
 | M | about 50 x 40 cm | about 10 kg | 4S, 14.8 V or 12.8 V LiFePO4 | 100-150 mm mecanum | front claw, optional pan-tilt claw |
 | L | about 1 x 0.8 m | about 50 kg | 24-25.6 V LiFePO4 | 200 mm mecanum | gimballed claw (2-3 axis) |
@@ -37,6 +38,32 @@ dimensions are parameters.
 
 Mecanum wheels need hard, flat floors. On a building site (gravel, mud) the XL class takes a
 swappable track or pneumatic-wheel drive module; the controller does not care which.
+
+### 2.1 Crawler variant (L and XL on tracks): rubble, stairs, collapse sites
+
+The track module turns L or XL into a crawler for terrain mecanum wheels cannot handle: rubble,
+stairs, mud, collapsed buildings. Design rules taken from disaster robotics (general knowledge,
+not yet researched):
+
+- **Flippers.** Front (and optionally rear) track flippers that tilt to climb stairs and steps,
+  the PackBot and Quince pattern.
+- **Tether first, radio second.** Radio dies in concrete and steel; a tether carrying power and
+  data (fibre or Ethernet) is the primary link, with radio as backup and relay drops.
+- **Cheap enough to lose.** Disaster robots often do not come back. The crawler is built from the
+  standard robocar parts so a lost one is replaceable.
+- **Radiation is out of scope.** Hardened electronics are a different league (Fukushima crawlers
+  failed within hours in containment). A fleet crawler near radiation is a short-lived disposable
+  probe, not a hardened machine.
+- **Sensors.** Thermal camera, gas (CO, CO2, methane), microphone and speaker to talk to trapped
+  people, LiDAR for mapping voids.
+
+### 2.2 Snake class: void search
+
+Below class S, a different machine: a chain of 8-16 segments, each with its own joint motors,
+moving by serpentine or rolling gaits. It goes where a crawler cannot: into gaps in rubble to
+find people. Precedents: Carnegie Mellon's snake robots and Tohoku University's Active Scope
+Camera (a long, thin, self-propelled sensor hose used after earthquakes). It shares the robocar
+firmware idea (ESP32-class joint controllers on a bus), not the chassis.
 
 ## 3. Architecture
 
@@ -62,6 +89,8 @@ ratio, voltage limits, which peripherals exist).
 | P3 | Class M frame, front claw, stereo camera grasping | Planned |
 | P4 | Class L with gimballed claw; bench rig for builderbot (`docs/builderbot/PRD.md` phase P2) | Planned |
 | P5 | Class XL with track module | Planned |
+| P6 | Crawler variant: flippers, tether, disaster sensor set on L or XL tracks | Planned |
+| P7 | Snake class: segment prototype, then a short chain | Planned |
 
 ## 5. Decisions open for Sandra
 
