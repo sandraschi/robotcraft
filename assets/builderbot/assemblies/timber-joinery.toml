@@ -1,0 +1,23 @@
+title = "Timber joinery"
+summary = "Tool E, an option: cuts traditional joints (mortise and tenon, log notches) for half-timbered frames, log walls, hen houses and dovecote roofs, and helps raise the frame on site. Probably a workshop CNC or a bought cut list rather than a gantry tool; research running (docs/builderbot/PRD.md section 3.3)."
+
+[[part]]
+name = "joinery cutting head (router spindle or chain mortiser) for the gantry or a bench CNC"
+qty = 1
+process = "buy"
+optional = true
+note = "Not chosen. Alternative: order the joints cut by a carpentry shop's joinery machine and keep only raising on site."
+
+[[part]]
+name = "timber clamp and positioning jig"
+qty = 1
+process = "mill"
+optional = true
+note = "Not designed. Holds beams square while joints are cut and the frame is test-assembled flat."
+
+[[part]]
+name = "raising aid (gin pole or lifting frame) for frame bents"
+qty = 1
+process = "buy"
+optional = true
+note = "Raising a bent is a lifting operation: lifting-gear rules and the builderbot safety chain apply."

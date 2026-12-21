@@ -56,6 +56,7 @@ section 3 and a research strand before design work. `docs/ARCHETYPES.md` lists t
 | Tool B: extruder | Nozzle fed by a pump from a dry-mix silo and continuous mixer; ready-mix hopper as the alternative (as Nelcon does in Weerberg) | Second phase, after block laying works |
 | Tool C: earth block press | Hydraulic compressed-earth-block (CEB) press on site: sieved excavation soil, a few percent cement or lime, pressed into blocks that Tool A lays in thick-bed earth mortar (not thin-bed adhesive). The WALL-E archetype (`docs/ARCHETYPES.md`) | Option, research running; see the caveats below |
 | Tool D: snow block saw | Cuts blocks from wind-packed snow for Tool A to lay as an igloo spiral; the luxe-igloo-on-Svalbard brief | Sideline option, not researched; see section 3.2 |
+| Tool E: timber joinery | Cuts traditional joints (mortise and tenon, log notches) for half-timbered frames, log walls, hen houses and dovecote roofs; probably a workshop CNC rather than a gantry tool, plus a raising aid on site | Option, research running; see section 3.3 |
 | Control | ESP32-class real-time motion boards per axis group, Raspberry Pi 5 or PC host, safety PLC for E-stop chain | Shares the controller split with the robocar (`docs/robocar/PRD.md`) |
 | Safety | Category 0/1 E-stop, hold-to-run pendant, certified laser scanner for the working area, geofence on the plot boundary | Bought certified parts only |
 
@@ -127,6 +128,26 @@ Unknown, none of it researched:
 - **Luxe.** Interior at about 0 C: hides, sleeping systems, light; ventilation against CO from any
   burner.
 
+### 3.3 Tool E, timber joinery: half-timber, log walls, small buildings
+
+Brief: medieval and Tudor half-timbered houses, log cabins, hen houses and dovecotes (Sandra,
+2026-12-21). `docs/ARCHETYPES.md` describes each build method.
+
+Why it fits: joint cutting is already automated in industry (CNC joinery machines in carpentry
+shops), so the robot does not have to invent it. The split is different from block laying: the
+joints are cut in a workshop or on a site bench, the frame is test-assembled flat, and on site
+the job is raising and pegging. A half-timbered frame also brings the earlier tools back: daub is
+Tool C's earth, limewash is lime.
+
+Unknown until the timber research is in:
+
+- **Machine.** Whether a makerspace or mobile CNC can cut full-size oak joints, or whether the
+  joints are bought from a carpentry shop's joinery machine as a cut list.
+- **Rules.** Eurocode 5 design, oak grading, fire and the 2025 energy rules for timber frame
+  with earth or brick infill, and log walls; which trade licence covers the work.
+- **Small buildings first.** A hen house is the natural first Tool E trial: small, quick, and
+  probably permit-free under a size threshold that the research will check.
+
 ## 4. Software chain
 
 Architect plan -> wall model (SolidCraft or freecad-mcp BIM) -> wall layout: block courses or
@@ -145,6 +166,7 @@ laid or printed and measured.
 | P4 | Extruder tool head and printing trials | Planned |
 | P4b | Earth block press: research strand, soil test of the plot, press trial (Tool C) | Planned (research running 2026-12-21) |
 | P4c | Snow block saw: research strand, cold-weather tests of robocar XL, igloo trial (Tool D) | Sideline, planned |
+| P4d | Timber joinery: research strand, hen house as first build, then a dovecote or a half-timbered frame (Tool E) | Planned (research running 2026-12-21) |
 | P5 | The Hollabrunn house walls, with Baumeister as Bauführer | Planned |
 
 ## 6. Decisions open for Sandra
