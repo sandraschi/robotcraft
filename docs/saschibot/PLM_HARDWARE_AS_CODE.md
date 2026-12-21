@@ -15,6 +15,12 @@ that format. The build manifest is started at [`assets/saschibot/`](../../assets
   A software developer with no PCB or CAD experience built an ESP32 e-ink air quality
   monitor in 15 days in Shenzhen, AI-driven end to end: 5 assembled JLCPCB boards for
   EUR 385 (incl. EUR 125 rush), CNC aluminium case, Kickstarter next.
+- Tools (post re-read 2026-12-21): Gemini drew the schematics per subsystem in
+  Antigravity, AI subagents reviewed; he is unsure how the traces were routed (probably a
+  stock autorouter plus tweaks). Boards ordered with SMT assembly on JLCPCB's domestic
+  site (jlc.com). EasyEDA and LCSC are not mentioned; the piaf-plm repo holds KiCad
+  folders. So he used JLC for fabrication but no tool that ties a symbol to an orderable
+  part.
 - Tool: [github.com/thibaultmthh/piaf-plm](https://github.com/thibaultmthh/piaf-plm).
   Node 24 / TypeScript, Apache-2.0 for the tool. The Piaf example data (KiCad, FreeCAD,
   STEP) is all-rights-reserved, local evaluation only: do not copy it.
@@ -112,6 +118,33 @@ becomes one assembly of the build (STEP hand-over planned as makercraft E4).
   with Sandra.
 - Collision checking: MuJoCo already does this better for a robot with moving joints.
 
+### Board parts: the LCSC/MPN number is the link (added 2026-12-21)
+
+Both of his board failures (design part != bought part; wrong-side FPC connector) come from
+the board design not being tied to an orderable part. JLC's own toolchain does tie them:
+in EasyEDA every symbol is an LCSC part (C-number) and the same number goes into the
+JLCPCB assembly BOM. boardcraft already has EasyEDA Pro installed as layout editor with
+the LCSC library, while KiCad runs the gates (boardcraft `docs/help/EASYEDA.md`).
+
+Rules for the PDU and any later Saschirob board:
+
+1. **Every placed part carries its order number** as a symbol field: `LCSC` (C-number)
+   for JLC assembly, plus `MPN`. In EasyEDA that is native; in KiCad add the field (the
+   community JLCPCB fabrication plugins for KiCad read an `LCSC` field into the BOM).
+   A part without one is a gate failure, not a later lookup.
+2. **The board BOM and the build manifest agree:** every LCSC/MPN on the board BOM is a
+   part in the `power` assembly and vice versa. This is the section 5.4 "every MPN in an
+   order exists as a part" check, applied to the board.
+3. **Connectors get a mating record:** for FPC/FFC, JST and other cable connectors, the
+   part note names the mating cable or plug, the contact side (top/bottom) and pin 1, read
+   from the datasheet drawing, and a human signs it off. AI review missed exactly this on
+   Piaf (section 2).
+4. **Prefer JLC "basic" parts** where they fit: JLC charges a per-part setup fee for
+   "extended" parts, not for basic ones, which are also kept loaded and in stock.
+
+Not built: boardcraft does not yet export the JLC BOM/CPL or run check 2 (its EasyEDA
+help says ordering is done by hand from the EasyEDA client).
+
 ## 6. Other bits from the post
 
 - **AI-written autorouter for one specific board** instead of tuning a generic one. A
@@ -131,6 +164,8 @@ becomes one assembly of the build (STEP hand-over planned as makercraft E4).
    answers from `saschibot.rs`.
 5. makercraft: propose the missing fields of section 5.3 as a format change there, and the
    PDU STEP hand-over (E4).
+6. boardcraft: `LCSC`/`MPN` fields on every PDU symbol, a gate that fails on a missing
+   one, and the board-BOM vs manifest check ("Board parts" in section 5).
 
 ## Appendix - first version of the proposal (superseded 2026-12-19)
 
