@@ -1,5 +1,5 @@
 title = "Earth block press"
-summary = "Tool C, an option: hydraulic compressed-earth-block press fed with sieved excavation soil plus a few percent cement or lime; its blocks go to the block-laying tool. Not researched yet: soil fitness, permit route and block strength decide whether it is built (docs/builderbot/PRD.md section 3.1)."
+summary = "Tool C, an option: hydraulic compressed-earth-block press fed with sieved excavation soil plus a few percent cement or lime; its blocks go to the block-laying tool and are laid in thick-bed earth mortar with filled head joints (DIN 18940), not thin-bed adhesive. Soil fitness, permit route and block strength decide whether it is built (docs/builderbot/PRD.md section 3.1)."
 
 [[part]]
 name = "hydraulic compressed-earth-block press"
@@ -20,3 +20,17 @@ qty = 1
 process = "mill"
 optional = true
 note = "Not designed. A pallet the gantry picks from is the simple first version."
+
+[[part]]
+name = "earth mortar mixer"
+qty = 1
+process = "buy"
+optional = true
+note = "Mixes earth masonry mortar (DIN 18946 product class) on site, from the same sieved soil or bought ready-mixed."
+
+[[part]]
+name = "thick-bed mortar spreader and head-joint buttering head"
+qty = 1
+process = "mill"
+optional = true
+note = "Not designed. Lays a full mortar bed for each course and fills the head joint before each block; replaces Tool A's thin-bed adhesive applicator for earth blocks. Course height is measured after every course."
