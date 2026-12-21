@@ -52,7 +52,7 @@ section 3 and a research strand before design work. `docs/ARCHETYPES.md` lists t
 |---|---|---|
 | Frame | Bolted aluminium truss modules, gantry on two rails anchored to the slab; folds or splits into van-length pieces | Working height up to 5 m (Bauklasse I is up to 5 m); module length under 3 m; heaviest module 2-person or small-crane liftable |
 | Motion | X on rails, Y bridge, Z carriage; closed-loop steppers or servos with encoders and brakes on Z | Repeatability target +-2 mm at the tool |
-| Tool A: block layer | Vacuum or clamp gripper for large-format clay or calcium-silicate blocks, thin-bed adhesive applicator | Block mass up to about 25 kg per pick (gantry), heavier only with a crane-rated Z |
+| Tool A: block layer | Vacuum or clamp gripper for large-format clay or calcium-silicate blocks, thin-bed adhesive applicator | Payload about 50 kg per pick plus gripper, sized for the heaviest block in scope: a 12 DF earth block weighs about 42-46 kg (see 3.1); fired clay and calcium-silicate blocks are lighter. Z axis, brake and gripper rated for that |
 | Tool B: extruder | Nozzle fed by a pump from a dry-mix silo and continuous mixer; ready-mix hopper as the alternative (as Nelcon does in Weerberg) | Second phase, after block laying works |
 | Tool C: earth block press | Hydraulic compressed-earth-block (CEB) press on site: sieved excavation soil, a few percent cement or lime, pressed into blocks that Tool A lays in thick-bed earth mortar (not thin-bed adhesive). The WALL-E archetype (`docs/ARCHETYPES.md`) | Option, research running; see the caveats below |
 | Tool D: snow block saw | Cuts blocks from wind-packed snow for Tool A to lay as an igloo spiral; the luxe-igloo-on-Svalbard brief | Sideline option, not researched; see section 3.2 |
@@ -70,8 +70,8 @@ Why: the soil dug for the foundation becomes the wall material, so the largest m
 most of the transport drop out. That suits a low-budget build far better than printing mortar,
 which the research puts at about EUR 700-900 per m3.
 
-Settled by the first research results (2026-12-21, notes in the "Earth building in Austria"
-research, report pending):
+Settled by the first research results (2026-12-21, report:
+`research/Earth building in Austria.md`):
 
 - **Thick-bed mortar, not adhesive.** Germany's DIN 18940 (2023-06), the reference for
   load-bearing earth-block walls up to building class 4 (Austria has no norm of its own),
@@ -80,8 +80,12 @@ research, report pending):
   18946 product class), mixed on site, spread as a full bed and buttered into the head joint
   before each block goes down. Mortar laying is slower than thin-bed gluing and the joint has to
   stay within tolerance, so the course height is checked after every course.
-- **Payload.** DIN 18940 requires lifting gear for blocks over 25 kg; the largest block format is
-  12 DF (24 x 36.5 x 23.8 cm). That matches the 25 kg planning figure for Tool A.
+- **Payload.** DIN 18940 requires lifting gear for blocks over 25 kg; that limit protects people,
+  not the robot. The largest block format is 12 DF (24 x 36.5 x 23.8 cm, about 20.8 litres), which
+  weighs about 42 kg at density 2.0 and 46 kg at 2.2. Tool A is therefore sized for about 50 kg
+  plus gripper (corrected 2026-12-21; earlier drafts said 25 kg, which only covers fired blocks).
+  Pressing a 12 DF block from site soil also needs a hydraulic press of roughly 220 kN or more,
+  well above the small manual presses.
 - **Bottom course.** The first course is a fired or hydraulically bound block, not earth.
 - **Stabilised blocks.** DIN 18945 covers only unstabilised earth blocks; cement- or
   lime-stabilised blocks fall outside it, so stabilising for frost resistance moves the wall off

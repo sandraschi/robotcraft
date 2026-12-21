@@ -1,5 +1,5 @@
 title = "Block-laying tool"
-summary = "First tool head. Picks a large-format block from a pallet staged in reach, applies thin-bed adhesive and places it. Block system (clay or calcium-silicate) is an open decision; planning figure up to about 25 kg per pick on the gantry."
+summary = "First tool head. Picks a large-format block from a pallet staged in reach, applies thin-bed adhesive and places it. Block system (clay or calcium-silicate) is an open decision; payload planning figure about 50 kg per pick plus gripper, sized for a 12 DF earth block (about 42-46 kg)."
 
 [[part]]
 name = "block gripper (vacuum or clamp)"
