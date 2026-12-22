@@ -132,9 +132,11 @@ Rules for the PDU and any later Saschirob board:
    for JLC assembly, plus `MPN`. In EasyEDA that is native; in KiCad add the field (the
    community JLCPCB fabrication plugins for KiCad read an `LCSC` field into the BOM).
    A part without one is a gate failure, not a later lookup.
-2. **The board BOM and the build manifest agree:** every LCSC/MPN on the board BOM is a
-   part in the `power` assembly and vice versa. This is the section 5.4 "every MPN in an
-   order exists as a part" check, applied to the board.
+2. **The board BOM and the build manifest agree** at board level: the `power` assembly
+   lists the board once as a part (`board=saschirob-pdu` in its note), and no part bought
+   loose (`LCSC=` / `MPN=` in a note) is also assembled on the board. Listing every 0603
+   resistor in the robot manifest would be the wrong granularity; the board's own parts
+   list lives in KiCad and is checked by rule 1.
 3. **Connectors get a mating record:** for FPC/FFC, JST and other cable connectors, the
    part note names the mating cable or plug, the contact side (top/bottom) and pin 1, read
    from the datasheet drawing, and a human signs it off. AI review missed exactly this on
@@ -142,8 +144,11 @@ Rules for the PDU and any later Saschirob board:
 4. **Prefer JLC "basic" parts** where they fit: JLC charges a per-part setup fee for
    "extended" parts, not for basic ones, which are also kept loaded and in stock.
 
-Not built: boardcraft does not yet export the JLC BOM/CPL or run check 2 (its EasyEDA
-help says ordering is done by hand from the EasyEDA client).
+Built 2026-12-22 (rules 1 to 3): boardcraft `jlc-export --project-id <id> --manifest
+assets/saschibot/assemblies/power.toml` (MCP `boardcraft_jlc_export`) writes `gerbers.zip`,
+`bom_jlc.csv` and `cpl_jlc.csv` only when they hold, and lists every problem otherwise.
+Field names: `LCSC`, `MPN`, `Mating`, `Contact_Side`, `Pin_1`, `Mating_Checked`, optional
+`JLC_Rotation`. Rule 4 is advice only: boardcraft cannot see JLC's basic/extended list.
 
 ## 6. Other bits from the post
 
@@ -164,8 +169,8 @@ help says ordering is done by hand from the EasyEDA client).
    answers from `saschibot.rs`.
 5. makercraft: propose the missing fields of section 5.3 as a format change there, and the
    PDU STEP hand-over (E4).
-6. boardcraft: `LCSC`/`MPN` fields on every PDU symbol, a gate that fails on a missing
-   one, and the board-BOM vs manifest check ("Board parts" in section 5).
+6. Done 2026-12-22: boardcraft JLC export with rules 1 to 3; the PDU coupon's R1, R2, C1
+   carry LCSC/MPN; `power.toml` names the board.
 
 ## Appendix - first version of the proposal (superseded 2026-12-19)
 

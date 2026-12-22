@@ -44,3 +44,9 @@ name = "power harness"
 qty = 1
 process = "solder"
 note = "Wiring per ELECTRICAL_POWER_SCHEMATIC.md. Bench test: E-stop and relay drop the 24 V bus under load."
+
+[[part]]
+name = "power distribution board (PDU), JLCPCB assembled"
+qty = 1
+process = "buy"
+note = "board=saschirob-pdu. KiCad source and order files in boardcraft electronics/saschirob-pdu; boardcraft jlc-export checks this note. Rev 0.3 is a sense-divider test coupon only; the E-stop, relay and buck parts above stay loose until they move onto the board."
