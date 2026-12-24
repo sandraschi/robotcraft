@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.0 - 2026-12-24
+
+Changes since v0.4.0 (commit subjects, newest first):
+
+- feat(saschibot): power assembly names the PDU board for jlc-export
+- docs(saschibot): PLM note - board parts tied to LCSC/MPN numbers
+- docs(builderbot): add earth, Roman concrete and timber research reports; Tool A payload 50 kg
+- docs(robocar): sim-first maze dojo for the flight stack
+- docs(robocar): clean-room Rust flight stack lane
+- docs(robocar): superbee quadcopter subclass
+- docs(robocar): spider, octopus and superbee classes
+- docs(robocar): crawler variant and snake class; disaster-robot archetypes
+- docs: timber building archetypes; builderbot timber joinery option
+- docs(archetypes): correct the reed-roof row to what the research found
+- docs(builderbot): earth blocks laid in thick-bed mortar (DIN 18940)
+- docs: igloo building archetype; builderbot snow block saw option
+- docs: robot archetypes page; builderbot earth block press option
+- docs(robocar): new sub-project - PRD with size classes, build pack skeleton
+- docs(builderbot): new sub-project - PRD, research reports, build pack skeleton
+- docs(saschibot): Wave 0 decisions - Option B, DT battery, robotcraft owns base
+- fix(saschibot): models follow the wheel move to y=+-305 mm
+- fix(saschibot): drive wheels to y=+-305 mm, 7.5 mm clear of the deck
+- feat(saschibot): makercraft build pack, Wave 0 base assemblies
+- docs(saschibot): Wave 0 base-first track; BOM wheel motors 24V
+- docs(saschibot): fix Damiao part number in KIT, PRD rail list
+- docs(saschibot): PLM hardware-as-code note from piaf-plm evaluation
+- fix(mcp): negotiate protocolVersion on initialize instead of hardcoding 2026-07-28
+- docs(lidar): hardware onboarding (buying and installing the YDLIDAR puck), HELP, README, gaps
+- feat(mcp,app): lidar_status/lidar_scan/lidar_watch tools, puck-* CLI, Live YDLIDAR Dojo source
+- feat(core): LidarStatus/LidarScan/LidarWatch commands over robotcraft-lidar
+- feat(lidar): robotcraft-lidar crate - direct USB YDLIDAR driver in Rust
+- feat(help): adopt CRAFT_MENU_BAR_STANDARD 2B.1-2B.3 (markdown renderer, side tabs, 7-section HELP.md parser, smoke gate)
+- docs(ideai): add educational IDEAI guide with bibliography, update README, HELP, CLI/MCP, and PRD
+- feat(intent): add IDEAI explicit commitment kernel across core, CLI/MCP, and studio
+- feat(sim): a Go2-class robot dog walks in MuJoCo via mujoco-mcp
+- fix(safety): global stop hovers a drone instead of cutting its motors
+- docs(help): HELP.md gets the seven Help Center sections
+
 ## Unreleased
 
 - feat(saschibot): `power.toml` lists the PDU board (`board=saschirob-pdu`), so boardcraft `jlc-export --manifest` checks the board against the robot build; PLM note marks the board-part rules 1 to 3 as built.
