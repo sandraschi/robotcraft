@@ -1,5 +1,13 @@
 # RobotCraft
 
+**Look at robots, pose them, and scan the room.** Load URDF models in 3D, move their joints, try a LiDAR patrol in simulation, or plug in a USB YDLIDAR for live scans. It runs without any hardware.
+
+**[Download for Windows](https://github.com/sandraschi/robotcraft/releases/latest)** (free, open source, no account; the `setup.exe` needs no admin rights)
+
+![RobotCraft 3D view with a wheeled two-arm robot model on a grid, joint sliders below](docs/screenshots/01_robotcraft_studio.png)
+
+*The built-in Saschibot model, v0.5.0. A local 3D view, not a live robot.*
+
 ![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)
 ![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange?logo=rust)
 ![MCP stdio](https://img.shields.io/badge/MCP-stdio-purple)
