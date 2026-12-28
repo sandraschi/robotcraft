@@ -592,7 +592,7 @@ impl KinematicsSolver {
         (x, y, z)
     }
 
-    /// Inverse Kinematics solver stub: validates reachability bounds.
+    /// Validates spherical reachability bounds for a target pose.
     pub fn validate_target_pose(
         target_x: f32,
         target_y: f32,
@@ -606,5 +606,139 @@ impl KinematicsSolver {
         } else {
             Ok(true)
         }
+    }
+
+    /// Damped least-squares (Levenberg-Marquardt) inverse kinematics solver for the 4-joint model.
+    pub fn solve_ik(target_x: f32, target_y: f32, target_z: f32) -> IkSolution {
+        let mut q = [0.0f32; 4];
+        let eps = 1e-4f32;
+        let lambda_sq = 0.05f32 * 0.05f32;
+        let max_iters = 80usize;
+        let mut iterations = 0usize;
+
+        for iter in 0..max_iters {
+            iterations = iter + 1;
+            let (fx, fy, fz) = Self::forward_kinematics(&q);
+            let err = [target_x - fx, target_y - fy, target_z - fz];
+            let norm = (err[0] * err[0] + err[1] * err[1] + err[2] * err[2]).sqrt();
+            if norm < 1e-4 {
+                break;
+            }
+
+            // 3x4 numerical Jacobian via central finite differences
+            let mut jac = [[0.0f32; 4]; 3];
+            for col in 0..4 {
+                let mut q_plus = q;
+                let mut q_minus = q;
+                q_plus[col] += eps;
+                q_minus[col] -= eps;
+                let (px, py, pz) = Self::forward_kinematics(&q_plus);
+                let (mx, my, mz) = Self::forward_kinematics(&q_minus);
+                let inv_2eps = 0.5 / eps;
+                jac[0][col] = (px - mx) * inv_2eps;
+                jac[1][col] = (py - my) * inv_2eps;
+                jac[2][col] = (pz - mz) * inv_2eps;
+            }
+
+            // A = J * J^T + lambda^2 * I (3x3 symmetric positive definite)
+            let mut a = [[0.0f32; 3]; 3];
+            for r in 0..3 {
+                for c in 0..3 {
+                    let mut sum = 0.0f32;
+                    for k in 0..4 {
+                        sum += jac[r][k] * jac[c][k];
+                    }
+                    if r == c {
+                        sum += lambda_sq;
+                    }
+                    a[r][c] = sum;
+                }
+            }
+
+            let Some(v) = solve_3x3(a, err) else {
+                break;
+            };
+
+            // dq = J^T * v
+            for j in 0..4 {
+                let dq = (jac[0][j] * v[0] + jac[1][j] * v[1] + jac[2][j] * v[2]).clamp(-0.35, 0.35);
+                q[j] = (q[j] + dq).clamp(-std::f32::consts::PI, std::f32::consts::PI);
+            }
+        }
+
+        let (ax, ay, az) = Self::forward_kinematics(&q);
+        let residual =
+            ((target_x - ax).powi(2) + (target_y - ay).powi(2) + (target_z - az).powi(2)).sqrt();
+        IkSolution {
+            joint_angles: q,
+            achieved_xyz: [ax, ay, az],
+            residual_error_m: residual,
+            converged: residual < 1e-3,
+            iterations,
+        }
+    }
+}
+
+/// Solution returned by [`KinematicsSolver::solve_ik`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IkSolution {
+    pub joint_angles: [f32; 4],
+    pub achieved_xyz: [f32; 3],
+    pub residual_error_m: f32,
+    pub converged: bool,
+    pub iterations: usize,
+}
+
+fn det3(m: [[f32; 3]; 3]) -> f32 {
+    m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+        - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+        + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+}
+
+fn solve_3x3(a: [[f32; 3]; 3], b: [f32; 3]) -> Option<[f32; 3]> {
+    let d = det3(a);
+    if d.abs() < 1e-12 {
+        return None;
+    }
+    let d0 = det3([
+        [b[0], a[0][1], a[0][2]],
+        [b[1], a[1][1], a[1][2]],
+        [b[2], a[2][1], a[2][2]],
+    ]);
+    let d1 = det3([
+        [a[0][0], b[0], a[0][2]],
+        [a[1][0], b[1], a[1][2]],
+        [a[2][0], b[2], a[2][2]],
+    ]);
+    let d2 = det3([
+        [a[0][0], a[0][1], b[0]],
+        [a[1][0], a[1][1], b[1]],
+        [a[2][0], a[2][1], b[2]],
+    ]);
+    Some([d0 / d, d1 / d, d2 / d])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::KinematicsSolver;
+
+    #[test]
+    fn ik_round_trips_reachable_fk_pose() {
+        let target_joints = [0.4f32, 0.35, -0.25, 0.2];
+        let (tx, ty, tz) = KinematicsSolver::forward_kinematics(&target_joints);
+        let sol = KinematicsSolver::solve_ik(tx, ty, tz);
+        assert!(
+            sol.converged,
+            "expected IK convergence, residual={}",
+            sol.residual_error_m
+        );
+        assert!(sol.residual_error_m < 1e-3);
+    }
+
+    #[test]
+    fn ik_reports_non_convergence_for_unreachable_y() {
+        let sol = KinematicsSolver::solve_ik(0.3, 0.4, 0.4);
+        assert!(!sol.converged);
+        assert!(sol.residual_error_m > 0.3);
     }
 }

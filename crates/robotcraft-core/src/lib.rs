@@ -539,7 +539,15 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
         }
         Command::ValidatePose { x, y, z } => {
             match KinematicsSolver::validate_target_pose(x, y, z) {
-                Ok(true) => json!({ "success": true, "reachable": true, "target_xyz": [x, y, z] }),
+                Ok(true) => {
+                    let ik = KinematicsSolver::solve_ik(x, y, z);
+                    json!({
+                        "success": true,
+                        "reachable": true,
+                        "target_xyz": [x, y, z],
+                        "ik_solution": ik
+                    })
+                }
                 Ok(false) => {
                     json!({ "success": true, "reachable": false, "target_xyz": [x, y, z] })
                 }

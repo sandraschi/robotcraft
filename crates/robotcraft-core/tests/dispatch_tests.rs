@@ -59,6 +59,11 @@ async fn test_robotcraft_telemetry_and_kinematics() -> Result<(), Box<dyn std::e
     )
     .await;
     assert_eq!(reach_ok["reachable"], true);
+    let ik_joints = reach_ok["ik_solution"]["joint_angles"]
+        .as_array()
+        .ok_or("missing ik_solution.joint_angles")?;
+    assert_eq!(ik_joints.len(), 4);
+    assert!(reach_ok["ik_solution"]["residual_error_m"].is_number());
 
     let reach_exceed = dispatch(
         Command::ValidatePose {
