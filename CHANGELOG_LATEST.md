@@ -1,3 +1,9 @@
+# RobotCraft v0.5.1 (2026-12-31)
+
+- Added task-oriented 5-chapter User Guide (`docs/guide/`), `Help -> User Guide...` menu item, and rebuilt offline PDF/EPUB 3 Owner's Manual (`docs/booklet/`).
+
+---
+
 # RobotCraft v0.5.0
 
 Changes since v0.4.0:
