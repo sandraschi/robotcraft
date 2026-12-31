@@ -661,7 +661,8 @@ impl KinematicsSolver {
 
             // dq = J^T * v
             for j in 0..4 {
-                let dq = (jac[0][j] * v[0] + jac[1][j] * v[1] + jac[2][j] * v[2]).clamp(-0.35, 0.35);
+                let dq =
+                    (jac[0][j] * v[0] + jac[1][j] * v[1] + jac[2][j] * v[2]).clamp(-0.35, 0.35);
                 q[j] = (q[j] + dq).clamp(-std::f32::consts::PI, std::f32::consts::PI);
             }
         }
