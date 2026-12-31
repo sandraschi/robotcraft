@@ -995,6 +995,11 @@ impl eframe::App for RobotCraftGui {
                         self.show_shortcuts_dialog = true;
                         ui.close();
                     }
+                    if ui.button("User Guide...").clicked() {
+                        let url = robotcraft_user_guide_url();
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                        ui.close();
+                    }
                     ui.separator();
                     for (label, tab) in [
                         ("Getting Started...", HelpTab::GetStarted),
@@ -2185,6 +2190,25 @@ fn main() -> eframe::Result<()> {
             Ok(Box::new(gui))
         }),
     )
+}
+
+fn robotcraft_user_guide_url() -> String {
+    if let Ok(exe) = std::env::current_exe() {
+        let mut dir = exe.parent();
+        for _ in 0..4 {
+            if let Some(d) = dir {
+                let candidate = d.join("docs").join("guide").join("index.md");
+                if candidate.is_file() {
+                    let normalized = candidate.to_string_lossy().replace('\\', "/");
+                    return format!("file:///{normalized}");
+                }
+                dir = d.parent();
+            } else {
+                break;
+            }
+        }
+    }
+    "https://github.com/sandraschi/robotcraft/blob/main/docs/guide/index.md".to_string()
 }
 
 #[cfg(test)]
