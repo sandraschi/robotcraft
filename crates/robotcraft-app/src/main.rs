@@ -15,6 +15,7 @@ mod intent_ui;
 mod markdown;
 mod mesh_view;
 mod preview;
+mod scad_ui;
 
 use databasecraft_store::DatabaseStore;
 use eframe::egui::{self, Color32, Vec2};
@@ -110,6 +111,7 @@ pub struct RobotCraftGui {
     pub dojo_lidar_error: String,
     pub fleet: fleet_ui::FleetState,
     pub intent_ui: intent_ui::IntentUiState,
+    pub scad_ui: scad_ui::ScadUiState,
     /// Robot the current `urdf_pose` belongs to.
     pub urdf_robot: String,
     pub urdf_model: Option<robotcraft_core::urdf::ParsedUrdf>,
@@ -189,6 +191,7 @@ impl RobotCraftGui {
             dojo_lidar_error: String::new(),
             fleet: fleet_ui::FleetState::default(),
             intent_ui: intent_ui::IntentUiState::default(),
+            scad_ui: scad_ui::ScadUiState::default(),
             urdf_robot: String::new(),
             urdf_model: None,
             preview: None,
@@ -1758,6 +1761,7 @@ impl eframe::App for RobotCraftGui {
                 } else {
                     ui.label("Loading CAD plan data...");
                 }
+                self.scad_ui.draw(ui, &self.runtime, &self.store);
             }
             ActiveWorkspace::Dashboard => {
                 ui.horizontal(|ui| {

@@ -146,6 +146,9 @@ pub fn audit_meta(cmd: &Command) -> Option<(&'static str, String, bool)> {
             };
             Some(("sim_step", format!("mujoco:{robot}"), *confirm))
         }
+        Command::ScadRender {
+            source, confirm, ..
+        } => Some(("scad_render", source.clone(), *confirm)),
         Command::Intent { action } => match action {
             crate::intent::model::IntentAction::Commit { robot_id, .. } => {
                 Some(("intent_commit", robot_id.clone(), false))

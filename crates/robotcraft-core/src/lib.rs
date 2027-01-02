@@ -19,6 +19,7 @@ pub mod kinematics;
 pub mod lidar;
 pub mod model3d;
 pub mod saschibot;
+pub mod scad;
 pub mod settings;
 pub mod sim;
 pub mod skills;
@@ -30,6 +31,7 @@ use robotcraft_hal::peers;
 use robotcraft_hal::{HardwareAdapter, HardwareKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 pub const CONTROL_PORT: u16 = 14116;
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -191,6 +193,31 @@ pub enum Command {
         #[serde(default = "default_lidar_tolerance_mm")]
         tolerance_mm: f32,
     },
+    /// Probe local OpenSCAD CLI and BOSL2 library availability plus discovered `.scad` parts.
+    ScadStatus,
+    /// List parametric OpenSCAD / BOSL2 `.scad` parts in `assets/` with parsed parameters.
+    ScadList {
+        #[serde(default)]
+        robot_id: Option<String>,
+    },
+    /// Validate a `.scad` file and its BOSL2 includes via temporary CSG evaluation (read-only).
+    ScadCheck {
+        source: String,
+        #[serde(default)]
+        params: BTreeMap<String, String>,
+    },
+    /// Plan or execute an OpenSCAD render (STL, 3MF, DXF, SVG, PNG, OFF, CSG). Writes only with `confirm=true`.
+    ScadRender {
+        source: String,
+        #[serde(default)]
+        output: Option<String>,
+        #[serde(default)]
+        format: Option<String>,
+        #[serde(default)]
+        params: BTreeMap<String, String>,
+        #[serde(default)]
+        confirm: bool,
+    },
 }
 
 fn default_lidar_timeout_s() -> f32 {
@@ -328,6 +355,13 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
                         "assets/saschibot/fabrication/stl/08_wrist_micro_cam_ring_mount.stl",
                         "assets/saschibot/fabrication/stl/09_base_modular_caddy_receiver_bracket_pair.stl",
                         "assets/saschibot/fabrication/stl/10_easy_grip_tool_and_spray_adapter.stl"
+                    ],
+                    "scad_engine": "OpenSCAD + BOSL2",
+                    "scad_parts": [
+                        "assets/saschibot/fabrication/scad/01_sts3215_servo_mount.scad",
+                        "assets/saschibot/fabrication/scad/02_lidar_puck_riser.scad",
+                        "assets/saschibot/fabrication/scad/03_parallel_gripper_finger.scad",
+                        "assets/saschibot/fabrication/scad/04_cable_chain_bracket.scad"
                     ],
                     "source_repo": "rust-saschirob-mcp (archived) a1a4d4c; see assets/saschibot/PROVENANCE.md"
                 })
@@ -689,6 +723,35 @@ async fn dispatch_inner(cmd: Command, store: &DatabaseStore) -> Value {
             timeout_s,
             tolerance_mm,
         ),
+        Command::ScadStatus => {
+            let root = scad::workspace_root();
+            scad::status_json(&root)
+        }
+        Command::ScadList { robot_id } => {
+            let root = scad::workspace_root();
+            scad::list_json(&root, robot_id.as_deref())
+        }
+        Command::ScadCheck { source, params } => {
+            let root = scad::workspace_root();
+            scad::check_json(&root, &source, &params)
+        }
+        Command::ScadRender {
+            source,
+            output,
+            format,
+            params,
+            confirm,
+        } => {
+            let root = scad::workspace_root();
+            scad::render_json(
+                &root,
+                &source,
+                output.as_deref(),
+                format.as_deref(),
+                &params,
+                confirm,
+            )
+        }
     }
 }
 

@@ -16,6 +16,7 @@ use robotcraft_core::{
     Command, APP_VERSION, CONTROL_PORT,
 };
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use tokio::runtime::Runtime;
 
@@ -221,6 +222,72 @@ enum Commands {
         #[arg(long, default_value = "")]
         port: String,
     },
+    /// OpenSCAD + BOSL2 parametric CAD toolchain (status, list, check, render)
+    Scad {
+        #[command(subcommand)]
+        cmd: ScadCli,
+    },
+}
+
+#[derive(Subcommand)]
+enum ScadCli {
+    /// Probe OpenSCAD CLI and BOSL2 library availability plus discovered .scad parts
+    Status,
+    /// List parametric .scad parts in assets/ with BOSL2 includes and parsed parameters
+    List {
+        #[arg(long)]
+        robot: Option<String>,
+    },
+    /// Validate a .scad file and its BOSL2 includes via temporary CSG evaluation
+    Check {
+        source: String,
+        /// Parameter overrides in key=value form (repeatable)
+        #[arg(short = 'D', long = "param")]
+        param: Vec<String>,
+    },
+    /// Plan or render a .scad part to STL/3MF/DXF/SVG/PNG/OFF/CSG (needs --confirm to write)
+    Render {
+        source: String,
+        #[arg(short, long)]
+        output: Option<String>,
+        #[arg(short, long, default_value = "stl")]
+        format: String,
+        /// Parameter overrides in key=value form (repeatable)
+        #[arg(short = 'D', long = "param")]
+        param: Vec<String>,
+        #[arg(long, default_value_t = false)]
+        confirm: bool,
+    },
+}
+
+fn parse_kv_params(items: &[String]) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    for item in items {
+        if let Some((k, v)) = item.split_once('=') {
+            let key = k.trim();
+            let val = v.trim();
+            if !key.is_empty() && !val.is_empty() {
+                map.insert(key.to_string(), val.to_string());
+            }
+        }
+    }
+    map
+}
+
+fn parse_json_params(val: &Value) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    if let Some(obj) = val.as_object() {
+        for (k, v) in obj {
+            let rendered = match v {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                Value::Bool(b) => b.to_string(),
+                other => other.to_string(),
+            };
+            map.insert(k.clone(), rendered);
+        }
+    }
+    map
 }
 
 fn opt_port(s: &str) -> Option<String> {
@@ -668,6 +735,31 @@ fn main() {
                 }
             };
             let res = rt.block_on(dispatch(Command::Intent { action }, &store));
+            println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
+        }
+        Some(Commands::Scad { cmd }) => {
+            let command = match cmd {
+                ScadCli::Status => Command::ScadStatus,
+                ScadCli::List { robot } => Command::ScadList { robot_id: robot },
+                ScadCli::Check { source, param } => Command::ScadCheck {
+                    source,
+                    params: parse_kv_params(&param),
+                },
+                ScadCli::Render {
+                    source,
+                    output,
+                    format,
+                    param,
+                    confirm,
+                } => Command::ScadRender {
+                    source,
+                    output,
+                    format: Some(format),
+                    params: parse_kv_params(&param),
+                    confirm,
+                },
+            };
+            let res = rt.block_on(dispatch(command, &store));
             println!("{}", serde_json::to_string_pretty(&res).unwrap_or_default());
         }
         None => {
@@ -1134,6 +1226,51 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                                 "grounding": { "type": "object" }
                             }
                         }
+                    },
+                    {
+                        "name": "scad_status",
+                        "description": "Probe local OpenSCAD CLI and BOSL2 library availability plus discovered parametric .scad part counts.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {}
+                        }
+                    },
+                    {
+                        "name": "scad_list",
+                        "description": "List parametric OpenSCAD / BOSL2 .scad parts in assets/ with their BOSL2 includes and customizable parameters.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "robot_id": { "type": "string", "description": "Optional robot folder filter (e.g. 'saschibot')" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "scad_check",
+                        "description": "Validate a .scad file and its BOSL2 includes via read-only CSG evaluation without writing project outputs.",
+                        "inputSchema": {
+                            "type": "object",
+                            "required": ["source"],
+                            "properties": {
+                                "source": { "type": "string", "description": "Repo-relative path to the .scad file" },
+                                "params": { "type": "object", "description": "Optional OpenSCAD -D key/value overrides" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "scad_render",
+                        "description": "Plan or render a parametric OpenSCAD / BOSL2 .scad part to stl, 3mf, dxf, svg, png, off, or csg. Dry-run unless confirm=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "required": ["source"],
+                            "properties": {
+                                "source": { "type": "string", "description": "Repo-relative path to the .scad file" },
+                                "output": { "type": "string", "description": "Optional repo-relative output file path" },
+                                "format": { "type": "string", "enum": ["stl", "3mf", "dxf", "svg", "png", "off", "csg"] },
+                                "params": { "type": "object", "description": "Optional OpenSCAD -D key/value overrides" },
+                                "confirm": { "type": "boolean", "description": "Set true to execute OpenSCAD and write output" }
+                            }
+                        }
                     }
                 ]
             }
@@ -1404,6 +1541,45 @@ fn handle_request(rt: &Runtime, store: &DatabaseStore, req: &Value) -> Option<Va
                         }),
                     }
                 }
+                "scad_status" => rt.block_on(dispatch(Command::ScadStatus, store)),
+                "scad_list" => {
+                    let robot_id = args["robot_id"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    rt.block_on(dispatch(Command::ScadList { robot_id }, store))
+                }
+                "scad_check" => {
+                    let source = args["source"].as_str().unwrap_or("").to_string();
+                    let params = parse_json_params(&args["params"]);
+                    rt.block_on(dispatch(Command::ScadCheck { source, params }, store))
+                }
+                "scad_render" => {
+                    let source = args["source"].as_str().unwrap_or("").to_string();
+                    let output = args["output"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    let format = args["format"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string);
+                    let params = parse_json_params(&args["params"]);
+                    let confirm = args["confirm"].as_bool().unwrap_or(false);
+                    rt.block_on(dispatch(
+                        Command::ScadRender {
+                            source,
+                            output,
+                            format,
+                            params,
+                            confirm,
+                        },
+                        store,
+                    ))
+                }
                 unknown => {
                     json!({ "success": false, "error": format!("Unknown tool '{unknown}'") })
                 }
@@ -1489,7 +1665,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!(names.len(), 27, "{names:?}");
+        assert_eq!(names.len(), 31, "{names:?}");
         for expected in [
             "lidar_status",
             "lidar_scan",
@@ -1509,6 +1685,10 @@ mod tests {
             "saschibot_spec",
             "sim_step",
             "robot_intent",
+            "scad_status",
+            "scad_list",
+            "scad_check",
+            "scad_render",
         ] {
             assert!(names.contains(&expected), "missing {expected}");
         }
